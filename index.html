@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SK Login Page</title>
+  <link rel="stylesheet" href="styles.css">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <div class="container">
+
+    <!-- Left Side: Video -->
+    <div class="left-side">
+      <video autoplay muted loop playsinline>
+        <source src="assets/fifa.mp4" type="video/mp4">
+      </video>
+    </div>
+
+    <!-- Right Side: Form -->
+    <div class="right-side">
+
+      <div class="logo-header">
+        <span>FanPark</span>
+      </div>
+
+      <div class="form-wrapper">
+        <h3>Create a FanPark account</h3>
+
+        <div id="toast" style="display:none; padding:12px 16px; border-radius:8px; margin-bottom:16px; font-size:14px;"></div>
+
+        <div class="social-login">
+          <button onclick="loginWith('google')">
+            <img src="assets/google.png" alt="Google Logo">
+            Continue with Google
+          </button>
+
+          <button onclick="loginWith('apple')">
+            <img src="assets/apple.png" alt="Apple Logo">
+            Continue with Apple
+          </button>
+        </div>
+
+        <div class="or-separator"><span>Or</span></div>
+
+        <div class="email-login">
+          <button onclick="showEmailForm()">
+            <img src="assets/email.png" alt="Email icon">
+            Email &amp; Password
+          </button>
+          <button onclick="loginWithSSO()">
+            <img src="assets/key.png" alt="Key icon">
+            Single sign-on
+          </button>
+        </div>
+
+        <!-- Email/Password form (hidden by default) -->
+        <div id="email-form" style="display:none; margin-top:16px;">
+          <input type="email" id="email" placeholder="Email address"
+            style="width:100%; padding:10px 14px; margin-bottom:10px; border:1px solid #ccc; border-radius:8px; font-family:Poppins; font-size:14px; box-sizing:border-box;">
+          <input type="password" id="password" placeholder="Password"
+            style="width:100%; padding:10px 14px; margin-bottom:10px; border:1px solid #ccc; border-radius:8px; font-family:Poppins; font-size:14px; box-sizing:border-box;">
+          <div style="display:flex; gap:8px;">
+            <button onclick="signUpWithEmail()" style="flex:1;">Sign Up</button>
+            <button onclick="signInWithEmail()" style="flex:1;">Sign In</button>
+          </div>
+        </div>
+
+        <!-- SSO form (hidden by default) -->
+        <div id="sso-form" style="display:none; margin-top:16px;">
+          <input type="text" id="sso-domain" placeholder="your-company.com"
+            style="width:100%; padding:10px 14px; margin-bottom:10px; border:1px solid #ccc; border-radius:8px; font-family:Poppins; font-size:14px; box-sizing:border-box;">
+          <button onclick="submitSSO()" style="width:100%;">Continue with SSO</button>
+        </div>
+
+        <p class="footer-text">
+          By signing up, you agree to our
+          <a href="#">Terms of Service</a> and <a href="#">Privacy Policy</a>.
+        </p>
+      </div>
+
+    </div>
+
+  </div>
+
+
+
+</body>
+</html>
