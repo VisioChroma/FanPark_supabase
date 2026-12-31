@@ -1113,7 +1113,7 @@ body {
 /* ══════════════════════════════════════════
    CONFIG
 ══════════════════════════════════════════ */
-const API       = 'http://localhost:5000'; // your Express backend
+const API       = (location.hostname === 'localhost' || location.hostname === '127.0.0.1' ? 'http://localhost:5000' : 'https://fan-park-supabase.vercel.app'); // your Express backend
 const MATCH_ID  = 1;
 const PRICE     = 4500;
 const LOCK_SEC  = 300;
