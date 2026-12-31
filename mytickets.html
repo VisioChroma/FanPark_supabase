@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Tickets — FanPark</title>
+<style>
+  :root{
+    --bg-green:        #1fae3e;
+    --black-field:     #0a0a0a;
+    --text-dark:       #0a0a0a;
+    --white:           #ffffff;
+    --page-bg-image:   url('assets/profile/probg.png');
+    --back-top:    32px;
+    --back-left:   32px;
+    --back-size:   18px;
+    --logo-top:    20px;
+    --logo-right:  40px;
+    --logo-width:  90px;
+    --nav-top:        220px;
+    --nav-left:       32px;
+    --nav-gap:        56px;
+    --nav-icon-size:  26px;
+    --nav-icon-gap:   14px;
+    --nav-font-size:  20px;
+    --signout-bottom: 48px;
+    --signout-left:    32px;
+    --signout-font-size: 19px;
+  }
+
+  *{ box-sizing: border-box; margin:0; padding:0; }
+
+  body{
+    font-family: 'Trebuchet MS', 'Segoe UI', Arial, sans-serif;
+    color: var(--text-dark);
+    background: var(--bg-green);
+  }
+
+  .page{
+    position: relative;
+    width: 100%;
+    min-height: 100vh;
+    overflow: hidden;
+    background-image: var(--page-bg-image);
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-color: var(--bg-green);
+  }
+
+  .back-btn{
+    position: absolute;
+    top: var(--back-top);
+    left: var(--back-left);
+    display: flex;
+    align-items: center;
+    font-weight: 700;
+    font-size: var(--back-size);
+    cursor: pointer;
+    background: none;
+    border: none;
+    color: var(--text-dark);
+    z-index: 10;
+  }
+
+  .wc-logo{
+    position: absolute;
+    top: var(--logo-top);
+    right: var(--logo-right);
+    width: var(--logo-width);
+    height: auto;
+    z-index: 10;
+  }
+
+  .nav{
+    position: absolute;
+    top: var(--nav-top);
+    left: var(--nav-left);
+    display: flex;
+    flex-direction: column;
+    gap: var(--nav-gap);
+    z-index: 10;
+  }
+  .nav-item{
+    display: flex;
+    align-items: center;
+    gap: var(--nav-icon-gap);
+    font-weight: 700;
+    font-size: var(--nav-font-size);
+    color: var(--text-dark);
+    cursor: pointer;
+    text-decoration: none;
+  }
+  .nav-item img{
+    width: var(--nav-icon-size);
+    height: var(--nav-icon-size);
+    object-fit: contain;
+  }
+  .nav-item.active{ text-decoration: underline; }
+
+  .signout{
+    position: absolute;
+    left: var(--signout-left);
+    bottom: var(--signout-bottom);
+    font-weight: 800;
+    font-size: var(--signout-font-size);
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--text-dark);
+    z-index: 10;
+  }
+
+  /* ── PAGE TITLE ── */
+  .page-title{
+    position: absolute;
+    top: 165px;
+    left: 300px;
+    font-size: 56px;
+    font-weight: 800;
+    color: var(--text-dark);
+    z-index: 10;
+  }
+
+  /* ── TICKETS AREA ── */
+  .tickets-area{
+    position: absolute;
+    top: 260px;
+    left: 300px;
+    right: 40px;
+    bottom: 40px;
+    overflow-y: auto;
+    z-index: 10;
+    padding-right: 8px;
+  }
+
+  /* scrollbar */
+  .tickets-area::-webkit-scrollbar{ width: 4px; }
+  .tickets-area::-webkit-scrollbar-track{ background: transparent; }
+  .tickets-area::-webkit-scrollbar-thumb{ background: rgba(0,0,0,0.2); border-radius: 4px; }
+
+  /* ── TICKET CARD ── */
+  .ticket-card{
+    background: var(--black-field);
+    border-radius: 12px;
+    padding: 0;
+    margin-bottom: 20px;
+    display: flex;
+    overflow: hidden;
+    max-width: 720px;
+  }
+
+  /* Left accent stripe */
+  .ticket-stripe{
+    width: 6px;
+    background: #1fae3e;
+    flex-shrink: 0;
+  }
+
+  .ticket-body{
+    flex: 1;
+    padding: 24px 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .ticket-top{
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+  }
+
+  .ticket-ref{
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.45);
+    margin-bottom: 4px;
+  }
+
+  .ticket-match{
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--white);
+    line-height: 1.1;
+  }
+
+  .ticket-status{
+    background: #1fae3e;
+    color: var(--white);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    padding: 4px 12px;
+    border-radius: 20px;
+    flex-shrink: 0;
+  }
+  .ticket-status.cancelled{
+    background: #c62828;
+  }
+
+  .ticket-divider{
+    height: 1px;
+    background: rgba(255,255,255,0.08);
+  }
+
+  .ticket-meta{
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0;
+  }
+
+  .meta-item{
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-right: 16px;
+    border-right: 1px solid rgba(255,255,255,0.08);
+  }
+  .meta-item:last-child{
+    border-right: none;
+    padding-right: 0;
+    padding-left: 16px;
+  }
+  .meta-item:not(:first-child):not(:last-child){
+    padding-left: 16px;
+  }
+
+  .meta-label{
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.4);
+  }
+  .meta-val{
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--white);
+  }
+
+  /* ── EMPTY STATE ── */
+  .empty-state{
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+    padding-top: 20px;
+  }
+  .empty-title{
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--text-dark);
+  }
+  .empty-sub{
+    font-size: 16px;
+    color: rgba(0,0,0,0.55);
+    font-weight: 500;
+  }
+  .empty-btn{
+    margin-top: 8px;
+    background: var(--black-field);
+    color: var(--white);
+    border: none;
+    border-radius: 8px;
+    padding: 14px 32px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .empty-btn:hover{ opacity: 0.85; }
+
+  /* ── LOADING ── */
+  .loading-state{
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding-top: 20px;
+  }
+  .spinner{
+    width: 28px; height: 28px;
+    border: 2.5px solid rgba(0,0,0,0.15);
+    border-top-color: var(--black-field);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    flex-shrink: 0;
+  }
+  @keyframes spin{ to{ transform: rotate(360deg); } }
+  .loading-text{
+    font-size: 16px;
+    font-weight: 600;
+    color: rgba(0,0,0,0.55);
+  }
+
+  @media (max-width: 900px){
+    .page-title, .tickets-area{ left: 24px; }
+    .tickets-area{ right: 24px; top: 280px; }
+    .ticket-meta{ grid-template-columns: repeat(2,1fr); gap: 12px; }
+    .meta-item{ border-right: none; padding: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <button class="back-btn" onclick="window.history.back()">Back</button>
+  <img class="wc-logo" src="assets/profile/wclogo.png" alt="World Cup logo">
+
+  <nav class="nav">
+    <a href="profile.html" class="nav-item">
+      <img src="assets/profile/user.png" alt="Profile">
+      Profile
+    </a>
+    <a href="mytickets.html" class="nav-item active">
+      <img src="assets/profile/MyTickets.png" alt="My Tickets">
+      My Tickets
+    </a>
+    <a href="quickpay.html" class="nav-item">
+      <img src="assets/profile/Quick.png" alt="QuickPay">
+      QuickPay
+    </a>
+    <a href="rewards.html" class="nav-item">
+      <img src="assets/profile/rewards.png" alt="Rewards">
+      Rewards
+    </a>
+  </nav>
+
+  <button class="signout" id="signoutBtn">SignOut</button>
+
+  <h1 class="page-title">My Tickets</h1>
+
+  <div class="tickets-area" id="ticketsArea">
+    <div class="loading-state">
+      <div class="spinner"></div>
+      <span class="loading-text">Loading your tickets...</span>
+    </div>
+  </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  // ── CONFIG ──────────────────────────────────────────────
+  const BACKEND = 'http://localhost:5000'; // your Express backend
+
+  const supabaseClient = supabase.createClient(
+    'https://wwpzrsfcaikpyvxymnvk.supabase.co',
+    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Ind3cHpyc2ZjYWlrcHl2eHltbnZrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAwNjUwOTMsImV4cCI6MjEwNTY0MTA5M30.FXIhIjMwxSQ8bAZCBndDNrtMUoYJAr0eUijPsJd1E8I'
+  );
+
+  const token = localStorage.getItem('access_token');
+  if (!token) window.location.href = 'index.html';
+  // ────────────────────────────────────────────────────────
+
+  document.getElementById('signoutBtn').addEventListener('click', async () => {
+    await supabaseClient.auth.signOut();
+    localStorage.removeItem('access_token');
+    localStorage.removeItem('user');
+    window.location.href = 'index.html';
+  });
+
+  // ── Format date ──────────────────────────────
+  function formatDate(iso) {
+    const d = new Date(iso);
+    return d.toLocaleDateString('en-IN', {
+      day: 'numeric', month: 'short', year: 'numeric'
+    });
+  }
+
+  function formatTime(iso) {
+    const d = new Date(iso);
+    return d.toLocaleTimeString('en-IN', {
+      hour: '2-digit', minute: '2-digit', hour12: true
+    });
+  }
+
+  // ── Render one ticket card ───────────────────
+  function renderTicket(b) {
+    return `
+      <div class="ticket-card">
+        <div class="ticket-stripe"></div>
+        <div class="ticket-body">
+
+          <div class="ticket-top">
+            <div>
+              <div class="ticket-ref">${b.booking_ref}</div>
+              <div class="ticket-match">${b.team1} vs ${b.team2}</div>
+            </div>
+            <div class="ticket-status ${b.status === 'cancelled' ? 'cancelled' : ''}">
+              ${b.status}
+            </div>
+          </div>
+
+          <div class="ticket-divider"></div>
+
+          <div class="ticket-meta">
+            <div class="meta-item">
+              <span class="meta-label">Date</span>
+              <span class="meta-val">${formatDate(b.match_date)}</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">Time</span>
+              <span class="meta-val">${formatTime(b.match_date)}</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">Section</span>
+              <span class="meta-val">Sec ${b.section}</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">Amount</span>
+              <span class="meta-val">₹${Number(b.total_amount).toLocaleString('en-IN')}</span>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    `;
+  }
+
+  // ── Fetch and render ─────────────────────────
+  async function loadTickets() {
+    const area = document.getElementById('ticketsArea');
+    try {
+      const res  = await fetch(`${BACKEND}/booking/my`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        if (res.status === 401) {
+          localStorage.removeItem('access_token');
+          window.location.href = 'index.html';
+          return;
+        }
+        throw new Error(data.error || 'Failed to load');
+      }
+
+      if (data.bookings.length === 0) {
+        area.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-title">No tickets yet.</div>
+            <div class="empty-sub">Book your first FIFA 2026 match ticket.</div>
+            <button class="empty-btn" onclick="window.location.href='book.html'">
+              Book Tickets
+            </button>
+          </div>`;
+        return;
+      }
+
+      area.innerHTML = data.bookings.map(renderTicket).join('');
+
+    } catch (err) {
+      console.error('loadTickets error:', err);
+      area.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-title">Couldn't load tickets.</div>
+          <div class="empty-sub">${err.message}</div>
+          <button class="empty-btn" onclick="loadTickets()">Retry</button>
+        </div>`;
+    }
+  }
+
+  loadTickets();
+</script>
+</body>
+</html>

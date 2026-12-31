@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FanPark</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root { --blue: #3D4CE9; }
+    html { scroll-behavior: auto; }
+    body { font-family: 'Poppins', sans-serif; background: #fff; overflow-x: hidden; }
+
+    /* INTRO */
+    #intro-screen { position: fixed; inset: 0; background: #000; z-index: 1000; display: none; align-items: center; justify-content: center; }
+    #intro-video { width: 100%; height: 100%; object-fit: cover; }
+    #skip-btn { position: fixed; bottom: 40px; right: 48px; z-index: 1100; background: none; border: none; cursor: pointer; font-family: 'Poppins', sans-serif; font-size: 15px; font-weight: 300; color: rgba(255,255,255,0.85); text-decoration: underline; text-underline-offset: 4px; }
+    #skip-btn:hover { color: #fff; }
+    #sound-btn { position: fixed; bottom: 40px; left: 48px; z-index: 1100; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.4); border-radius: 999px; cursor: pointer; font-family: 'Poppins', sans-serif; font-size: 14px; font-weight: 400; color: #fff; padding: 10px 18px; display: flex; align-items: center; gap: 8px; }
+
+    /* MAIN */
+    #main-content { display: none; }
+    #main-content.visible { display: block; }
+
+    /* ══ NAV — individual pill per link ══ */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 2000;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 20px 48px;
+      background: transparent;
+      transition: transform 0.4s cubic-bezier(0.4,0,0.2,1), opacity 0.4s cubic-bezier(0.4,0,0.2,1);
+    }
+    nav.nav-hidden { transform: translateY(-100%); opacity: 0; pointer-events: none; }
+
+    .nav-logo { font-size: 22px; font-weight: 700; letter-spacing: -0.5px; color: #111; transition: color 0.35s; }
+    nav.on-blue .nav-logo { color: #fff; }
+
+    .nav-links { display: flex; gap: 6px; list-style: none; }
+
+    /* Individual pill on each link */
+    .nav-links a {
+      display: inline-block;
+      font-size: 13px; font-weight: 600;
+      text-decoration: none; letter-spacing: 0.3px;
+      padding: 7px 18px; border-radius: 999px;
+      transition: background 0.2s, color 0.2s;
+    }
+    nav.on-white .nav-links a { color: #111; background: rgba(0,0,0,0.07); }
+    nav.on-white .nav-links a:hover { background: rgba(0,0,0,0.14); }
+    nav.on-blue  .nav-links a { color: #fff; background: rgba(255,255,255,0.18); }
+    nav.on-blue  .nav-links a:hover { background: rgba(255,255,255,0.30); }
+
+    /* HERO */
+    #hero { position: sticky; top: 0; width: 100%; height: 100vh; z-index: 1; background: #fff; overflow: hidden; }
+    #heroVideoWrap { position: absolute; inset: 0; transform-origin: center center; will-change: transform; overflow: hidden; }
+    #heroVideoWrap video { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    .scroll-indicator { position: absolute; bottom: 40px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; color: rgba(0,0,0,0.5); font-size: 12px; font-weight: 400; letter-spacing: 2px; text-transform: uppercase; animation: fadeInUp 1s ease 1.5s both; pointer-events: none; }
+    .arrow-line { width: 1px; height: 52px; background: rgba(0,0,0,0.15); position: relative; overflow: hidden; }
+    .arrow-line::after { content: ''; position: absolute; top: -100%; left: 0; width: 100%; height: 100%; background: #111; animation: scrollLine 1.8s ease-in-out infinite; }
+    @keyframes scrollLine { 0% { top: -100%; } 100% { top: 200%; } }
+    @keyframes fadeInUp { from { opacity: 0; transform: translateX(-50%) translateY(20px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
+
+    #scroll-spacer { height: 200vh; background: #fff; position: relative; z-index: 0; }
+
+    /* DIALOGUE */
+    @font-face { font-family: 'GothamUltra'; src: url('assets/fonts/Gotham Ultra.otf') format('opentype'); }
+    #dialogue { position: relative; z-index: 10; background: var(--blue); min-height: 100vh; display: flex; align-items: center; padding: 120px 80px; }
+    .dialogue-text { font-family: 'GothamUltra', 'Poppins', sans-serif; font-size: clamp(36px, 5.5vw, 76px); font-weight: 900; color: #fff; line-height: 1.1; letter-spacing: -1px; }
+    .dialogue-text span { display: block; }
+
+    /* ══ GROUP STAGE ══ */
+    #schedule { position: relative; z-index: 10; background: #f4f5fb; }
+    .scroll-container { position: relative; height: 200vh; }
+    .sticky-wrapper { position: sticky; top: 0; height: 100vh; width: 100%; display: flex; flex-direction: column; overflow: hidden; }
+    .main-groups-content { display: flex; flex-direction: column; height: 100%; width: 100%; will-change: opacity, transform; }
+
+    .groups-header { background: transparent; color: #1a1d3d; text-align: center; flex: 0 0 auto; padding: clamp(14px,4vh,28px) 20px clamp(4px,1vh,8px); }
+    .groups-header h1 { font-size: clamp(14px,1.6vh,19px); font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: #1a1d3d; }
+    .groups-header p { font-size: clamp(8px,1vh,10px); opacity: 0.6; margin-top: 3px; letter-spacing: 0.06em; text-transform: uppercase; color: #000; font-weight: 600; }
+
+    .layout { display: flex; justify-content: center; align-items: stretch; gap: clamp(20px,4vw,60px); padding: 0 clamp(16px,4vw,60px); flex: 1 1 auto; min-height: 0; }
+    .groups-col { flex: 1 1 0; max-width: 420px; display: flex; flex-direction: column; gap: clamp(4px,0.8vh,8px); height: 100%; min-height: 0; }
+
+    .group-card { border-radius: 8px; background: #fff; overflow: hidden; box-shadow: 0 2px 8px rgba(61,76,233,0.08); transition: transform 0.15s, box-shadow 0.15s; display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; }
+    .group-card:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(61,76,233,0.15); }
+    .group-header { background: #3D4CE9; color: #fff; padding: clamp(2px,0.4vh,4px) 10px; font-size: clamp(9px,1vh,10.5px); font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; border-radius: 8px 8px 0 0; flex: 0 0 auto; }
+
+    .team-row { display: flex; align-items: center; padding: 0 10px; gap: 7px; background: #fff; border-bottom: 1px solid #eef0fb; flex: 1 1 0; min-height: 0; }
+    .team-row:last-child { border-bottom: none; border-radius: 0 0 8px 8px; }
+    .team-pos { font-size: clamp(8.5px,0.9vh,9.5px); color: #aaa; min-width: 12px; font-weight: 700; flex: 0 0 auto; }
+    .team-name { flex: 1; font-size: clamp(9.5px,1.05vh,11px); font-weight: 500; color: #1a1d3d; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .team-row.qualify { border-left: 3px solid #3D4CE9; }
+    .team-row.bubble  { border-left: 3px solid #c8a400; }
+    .team-row.out     { border-left: 3px solid transparent; opacity: 0.55; }
+
+    .video-strip { display: flex; flex-direction: column; gap: 8px; border-radius: 10px; overflow: hidden; width: clamp(110px,12vw,150px); flex: 0 0 auto; height: 100%; }
+    .vid-block { position: relative; overflow: hidden; border-radius: 10px; background: #000; box-shadow: 0 2px 8px rgba(61,76,233,0.1); width: 100%; flex: 1 1 auto; min-height: 0; }
+    .vid-block video { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .vid-block .vid-fallback { width: 100%; height: 100%; background: linear-gradient(135deg,#2733b0 0%,#3D4CE9 50%,#1a1d3d 100%); display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 4px; position: absolute; top: 0; left: 0; }
+    .vid-fallback .ball { font-size: 30px; }
+    .vid-fallback .vnum { display: block; font-size: 10px; color: rgba(255,255,255,0.6); letter-spacing: 0.12em; text-transform: uppercase; margin-top: 2px; }
+
+    .groups-legend { background: transparent; padding: clamp(6px,1.2vh,10px) 20px; font-size: clamp(8.5px,0.9vh,9.5px); color: #666; display: flex; align-items: center; justify-content: center; gap: 20px; flex-wrap: wrap; flex: 0 0 auto; }
+    .legend-item { display: flex; align-items: center; gap: 5px; }
+    .legend-bar  { width: 10px; height: 10px; border-radius: 3px; }
+
+    .animated-ball { position: fixed; bottom: -20px; right: -20px; width: 180px; height: 180px; z-index: 1500; pointer-events: none; transform-origin: center center; opacity: 0; will-change: transform, left, top, opacity; }
+
+    /* ══ SCHEDULE OVERLAY — stripes bg + white cards ══ */
+    .main-schedule-overlay {
+      position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+      display: flex; flex-direction: column; align-items: center;
+      opacity: 0; pointer-events: none; z-index: 5; will-change: opacity; overflow: hidden;
+      background-image: url('assets/background-stripes.svg');
+      background-size: cover; background-position: center; background-repeat: no-repeat;
+      background-color: #1558D6;
+    }
+    /* dark overlay so text stays legible */
+    .main-schedule-overlay::before { content: ''; position: absolute; inset: 0; background: rgba(15,25,100,0.52); pointer-events: none; z-index: 0; }
+
+    /* centred content panel */
+    .sched-panel { position: relative; z-index: 1; width: 100%; max-width: 880px; display: flex; flex-direction: column; flex: 1; overflow: hidden; }
+
+    .sched-title-bar { padding: 88px 0 14px; border-bottom: 1px solid rgba(255,255,255,0.15); flex: 0 0 auto; text-align: center; }
+    .sched-title-bar h2 { font-size: 26px; font-weight: 900; letter-spacing: 0.07em; text-transform: uppercase; color: #fff; line-height: 1; }
+    .sched-title-bar p  { font-size: 11px; color: rgba(255,255,255,0.6); margin-top: 5px; letter-spacing: 0.08em; text-transform: uppercase; }
+
+    .sched-tabs { display: flex; gap: 0; padding: 0; border-bottom: 1px solid rgba(255,255,255,0.15); flex: 0 0 auto; overflow-x: auto; scrollbar-width: none; justify-content: center; }
+    .sched-tabs::-webkit-scrollbar { display: none; }
+    .tab-btn { background: none; border: none; color: rgba(255,255,255,0.55); font-size: 10.5px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; padding: 10px 22px; cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; transition: color 0.15s, border-color 0.15s; }
+    .tab-btn:hover { color: rgba(255,255,255,0.85); }
+    .tab-btn.active { color: #fff; border-bottom: 2px solid #fff; }
+
+    .sched-body { flex: 1; overflow-y: auto; padding: 14px 0 28px; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.2) transparent; }
+    .sched-body::-webkit-scrollbar { width: 4px; }
+    .sched-body::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 4px; }
+
+    .date-divider { font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(255,255,255,0.65); padding: 14px 0 8px; text-align: left; }
+
+    /* WHITE match card */
+    .match-row {
+      display: flex; align-items: center;
+      background: #ffffff; border-radius: 10px;
+      padding: 10px 16px; margin: 5px 0; gap: 12px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.10);
+      transition: box-shadow 0.15s, transform 0.15s; cursor: default;
+    }
+    .match-row:hover { box-shadow: 0 5px 20px rgba(0,0,0,0.16); transform: translateY(-1px); }
+
+    .match-group-badge { background: #3D4CE9; color: #fff; font-size: 8.5px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; padding: 3px 8px; border-radius: 5px; min-width: 44px; text-align: center; flex: 0 0 auto; }
+
+    .match-teams { flex: 1; display: flex; align-items: center; justify-content: center; gap: 10px; min-width: 0; }
+    .team-a, .team-b { font-size: 13px; font-weight: 700; color: #1a1d3d; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 130px; }
+
+    .score-box { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; min-width: 56px; justify-content: center; }
+    .score-num { font-size: 17px; font-weight: 900; color: #1a1d3d; line-height: 1; }
+    .score-sep { font-size: 11px; color: #bbb; font-weight: 700; }
+    .score-ft  { font-size: 8px; color: #3D4CE9; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; }
+    .score-upcoming { font-size: 11px; color: #aaa; font-weight: 600; text-align: center; min-width: 56px; }
+
+    .match-venue { font-size: 9px; color: #999; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 170px; flex: 0 0 auto; }
+
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    @media (max-width: 768px) {
+      nav { padding: 16px 20px; }
+      .nav-links { gap: 4px; }
+      .nav-links a { font-size: 12px; padding: 6px 12px; }
+      #dialogue { padding: 80px 32px; }
+      .layout { flex-direction: column; height: auto; padding: 0 20px 20px; }
+      .video-strip { flex-direction: row; width: 100%; height: 100px; }
+      .sched-panel { max-width: 100%; padding: 0 16px; }
+    }
+  </style>
+</head>
+<body>
+
+<div id="intro-screen">
+  <video id="intro-video" playsinline muted>
+    <source src="assets/intros.mp4" type="video/mp4">
+  </video>
+  <button id="sound-btn" onclick="unmuteIntro()">Unmute</button>
+  <button id="skip-btn" onclick="goToMain()">skip</button>
+</div>
+
+<div id="main-content">
+
+  <nav id="navbar" class="on-white">
+    <div class="nav-logo">FanPark</div>
+    <ul class="nav-links">
+      <li><a href="#hero">Home</a></li>
+      <li><a href="#schedule">Schedule</a></li>
+      <li><a href="getTickets.html">Get Tickets</a></li>
+      <li><a href="profile.html">Profile</a></li>
+    </ul>
+  </nav>
+
+  <section id="hero">
+    <div id="heroVideoWrap">
+      <video autoplay muted loop playsinline>
+        <source src="assets/videos/fanpark.mp4" type="video/mp4">
+      </video>
+    </div>
+    <div class="scroll-indicator" id="scrollIndicator">
+      <span>Scroll Down</span>
+      <div class="arrow-line"></div>
+    </div>
+  </section>
+
+  <div id="scroll-spacer"></div>
+
+  <section id="dialogue">
+    <div>
+      <p class="dialogue-text">
+        <span>The world's best teams.</span>
+        <span>The biggest stages.</span>
+        <span>The most passionate fans.</span>
+      </p>
+    </div>
+  </section>
+
+  <section id="schedule">
+    <img src="assets/ball.png" alt="FIFA Ball" class="animated-ball" id="moving-ball">
+
+    <div class="scroll-container">
+      <div class="sticky-wrapper">
+
+        <!-- GROUP STAGE VIEW -->
+        <div class="main-groups-content" id="groups-content">
+          <div class="groups-header">
+            <h1>FIFA World Cup 2026 — Group Stage</h1>
+            <p>48 Teams &nbsp;·&nbsp; 12 Groups &nbsp;·&nbsp; June 11 – June 27, 2026 &nbsp;·&nbsp; USA · Canada · Mexico</p>
+          </div>
+          <div class="layout">
+            <div class="groups-col left-col" id="left-col"></div>
+            <div class="video-strip">
+              <div class="vid-block"><video autoplay muted loop playsinline><source src="assets/one.mp4" type="video/mp4"/></video><div class="vid-fallback"><div class="ball">⚽</div><div class="vnum">Clip 1</div></div></div>
+              <div class="vid-block"><video autoplay muted loop playsinline><source src="assets/two.mp4" type="video/mp4"/></video><div class="vid-fallback"><div class="ball">⚽</div><div class="vnum">Clip 2</div></div></div>
+              <div class="vid-block"><video autoplay muted loop playsinline><source src="assets/three.mp4" type="video/mp4"/></video><div class="vid-fallback"><div class="ball">⚽</div><div class="vnum">Clip 3</div></div></div>
+              <div class="vid-block"><video autoplay muted loop playsinline><source src="assets/four.mp4" type="video/mp4"/></video><div class="vid-fallback"><div class="ball">⚽</div><div class="vnum">Clip 4</div></div></div>
+            </div>
+            <div class="groups-col right-col" id="right-col"></div>
+          </div>
+          <div class="groups-legend">
+            <div class="legend-item"><div class="legend-bar" style="background:#3D4CE9"></div> Qualifies – Round of 32</div>
+            <div class="legend-item"><div class="legend-bar" style="background:#c8a400"></div> 3rd place contender</div>
+          </div>
+        </div>
+
+        <!-- SCHEDULE OVERLAY (background-stripes + white cards) -->
+        <div class="main-schedule-overlay" id="schedule-overlay">
+          <div class="sched-panel">
+            <div class="sched-title-bar">
+              <h2>Schedule</h2>
+              <p>72 Group Stage Matches &nbsp;·&nbsp; USA &nbsp;·&nbsp; Canada &nbsp;·&nbsp; Mexico</p>
+            </div>
+            <div class="sched-tabs" id="sched-tabs"></div>
+            <div class="sched-body" id="sched-body"></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<!-- =====================================================================
+     AUTH: Exchange Cognito ?code= for tokens on page load
+     ===================================================================== -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  const SUPABASE_URL      = 'https://wwpzrsfcaikpyvxymnvk.supabase.co';
+  const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Ind3cHpyc2ZjYWlrcHl2eHltbnZrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAwNjUwOTMsImV4cCI6MjEwNTY0MTA5M30.FXIhIjMwxSQ8bAZCBndDNrtMUoYJAr0eUijPsJd1E8I';
+
+  const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  window.addEventListener("DOMContentLoaded", async () => {
+    const { data: { session } } = await supabaseClient.auth.getSession();
+
+    if (!session) {
+      window.location.href = "index.html";
+      return;
+    }
+
+    localStorage.setItem("access_token", session.access_token);
+    localStorage.setItem("user", JSON.stringify(session.user));
+
+    console.log("Logged in as:", session.user.email);
+  });
+</script>
+
+<script>
+  const SEEN_KEY = 'fp_intro_seen';
+
+  function goToMain() {
+    localStorage.setItem(SEEN_KEY, 'true');
+    document.getElementById('intro-screen').style.display = 'none';
+    document.getElementById('intro-video').pause();
+    document.getElementById('main-content').classList.add('visible');
+    document.body.style.overflow = 'auto';
+    initApp();
+  }
+  function unmuteIntro() {
+    document.getElementById('intro-video').muted = false;
+    document.getElementById('sound-btn').style.display = 'none';
+  }
+  function playIntro() {
+    const screen = document.getElementById('intro-screen');
+    const video  = document.getElementById('intro-video');
+    screen.style.display = 'flex';
+    video.muted = true;
+    video.play().catch(e => console.warn('Autoplay blocked:', e));
+    video.addEventListener('ended', goToMain);
+  }
+  function init() {
+    if (localStorage.getItem(SEEN_KEY)) {
+      document.getElementById('main-content').classList.add('visible');
+      document.body.style.overflow = 'auto';
+      initApp();
+    } else {
+      playIntro();
+    }
+  }
+
+  function initApp() {
+    const navbar          = document.getElementById('navbar');
+    const heroEl          = document.getElementById('hero');
+    const heroWrap        = document.getElementById('heroVideoWrap');
+    const scrollInd       = document.getElementById('scrollIndicator');
+    const dialogueEl      = document.getElementById('dialogue');
+    const scheduleEl      = document.getElementById('schedule');
+    const scheduleOverlay = document.getElementById('schedule-overlay');
+
+    let lastScrollY = window.scrollY, ticking = false;
+    let dialogueTop = 0, scheduleTop = 0;
+
+    function recalc() {
+      dialogueTop = dialogueEl.getBoundingClientRect().top + window.scrollY;
+      scheduleTop = scheduleEl.getBoundingClientRect().top + window.scrollY;
+    }
+    recalc();
+    window.addEventListener('resize', recalc);
+
+    function update() {
+      const scrollY   = window.scrollY;
+      const goingDown = scrollY > lastScrollY;
+      lastScrollY = scrollY;
+
+      // NAV show/hide
+      if (scrollY < 10) navbar.classList.remove('nav-hidden');
+      else if (goingDown) navbar.classList.add('nav-hidden');
+      else navbar.classList.remove('nav-hidden');
+
+      // NAV colour
+      const overlayOpacity = parseFloat(scheduleOverlay.style.opacity || '0');
+      const inDialogue     = scrollY + 80 >= dialogueTop && scrollY + 80 < scheduleTop;
+      const inScheduleBlue = scrollY + 80 >= scheduleTop && overlayOpacity > 0.5;
+      if (inDialogue || inScheduleBlue) { navbar.classList.remove('on-white'); navbar.classList.add('on-blue'); }
+      else { navbar.classList.remove('on-blue'); navbar.classList.add('on-white'); }
+
+      // HERO shrink
+      const spacerH   = document.getElementById('scroll-spacer').offsetHeight;
+      const maxScroll = spacerH * 0.6;
+      const t = Math.max(0, Math.min(1, scrollY / maxScroll));
+      const scale = 1 - t * 0.54, radius = t * 28;
+      if (scrollY <= 0) {
+        heroWrap.style.transform = 'scale(1)'; heroWrap.style.borderRadius = '0px'; heroEl.style.borderRadius = '0px';
+      } else {
+        heroWrap.style.transform = `scale(${scale})`; heroWrap.style.borderRadius = `${radius}px`; heroEl.style.borderRadius = `${radius}px`;
+      }
+      scrollInd.style.opacity = String(Math.max(0, 1 - t * 7));
+      ticking = false;
+    }
+
+    window.addEventListener('scroll', () => { if (!ticking) { requestAnimationFrame(update); ticking = true; } }, { passive: true });
+    update();
+    initScheduleSection();
+  }
+
+  function initScheduleSection() {
+    const groups = [
+      { id:'A', teams:['Mexico','Korea Republic','Czechia','South Africa'] },
+      { id:'B', teams:['Canada','Switzerland','Qatar','Bosnia & Herz.'] },
+      { id:'C', teams:['Brazil','Morocco','Scotland','Haiti'] },
+      { id:'D', teams:['USA','Türkiye','Australia','Paraguay'] },
+      { id:'E', teams:['Germany','Ecuador',"Côte d'Ivoire",'Curaçao'] },
+      { id:'F', teams:['Netherlands','Japan','Sweden','Tunisia'] },
+      { id:'G', teams:['Belgium','Egypt','IR Iran','New Zealand'] },
+      { id:'H', teams:['Spain','Uruguay','Cabo Verde','Saudi Arabia'] },
+      { id:'I', teams:['France','Senegal','Norway','Iraq'] },
+      { id:'J', teams:['Argentina','Algeria','Austria','Jordan'] },
+      { id:'K', teams:['Portugal','Colombia','DR Congo','Uzbekistan'] },
+      { id:'L', teams:['England','Croatia','Ghana','Panama'] },
+    ];
+
+    function buildCard(g) {
+      const cls = ['qualify','qualify','bubble','out'];
+      const rows = g.teams.map((name,i)=>`<div class="team-row ${cls[i]}"><span class="team-pos">${i+1}</span><span class="team-name">${name}</span></div>`).join('');
+      return `<div class="group-card"><div class="group-header">Group ${g.id}</div>${rows}</div>`;
+    }
+    const left = document.getElementById('left-col'), right = document.getElementById('right-col');
+    groups.slice(0,6).forEach(g => left.innerHTML  += buildCard(g));
+    groups.slice(6).forEach(g =>   right.innerHTML += buildCard(g));
+
+    document.querySelectorAll('.vid-block video').forEach(v => {
+      v.addEventListener('loadeddata', ()=>{ const fb=v.nextElementSibling; if(fb) fb.style.display='none'; });
+      if(v.readyState>=3){ const fb=v.nextElementSibling; if(fb) fb.style.display='none'; }
+    });
+
+    const scheduleData = [
+      { tab:'MD 1 · Jun 11–17', days:[
+        { date:'Thursday, 11 June 2026', matches:[
+          { group:'A', teamA:'Mexico',     teamB:'South Africa', score:'2–0', venue:'Mexico City (Azteca)' },
+          { group:'A', teamA:'South Korea',teamB:'Czechia',      score:'2–1', venue:'Guadalajara (Akron)' },
+        ]},
+        { date:'Friday, 12 June 2026', matches:[
+          { group:'B', teamA:'Canada', teamB:'Bosnia & Herz.', score:'1–1', venue:'Toronto (BMO Field)' },
+          { group:'D', teamA:'USA',    teamB:'Paraguay',       score:'4–1', venue:'Los Angeles (SoFi)' },
+        ]},
+        { date:'Saturday, 13 June 2026', matches:[
+          { group:'B', teamA:'Qatar', teamB:'Switzerland', score:'1–1', venue:"San Francisco (Levi's)" },
+          { group:'C', teamA:'Brazil',teamB:'Morocco',     score:'1–1', venue:'New York/NJ (MetLife)' },
+          { group:'C', teamA:'Haiti', teamB:'Scotland',    score:'0–1', venue:'Boston (Gillette)' },
+        ]},
+        { date:'Sunday, 14 June 2026', matches:[
+          { group:'D', teamA:'Australia',    teamB:'Türkiye', score:'2–0', venue:'Vancouver (BC Place)' },
+          { group:'E', teamA:'Germany',      teamB:'Curaçao', score:'7–1', venue:'Houston (NRG)' },
+          { group:'F', teamA:'Netherlands',  teamB:'Japan',   score:'2–2', venue:'Dallas (AT&T)' },
+          { group:'E', teamA:"Côte d'Ivoire",teamB:'Ecuador', score:'1–0', venue:'Philadelphia (Lincoln)' },
+          { group:'F', teamA:'Sweden',       teamB:'Tunisia', score:'5–1', venue:'Monterrey (BBVA)' },
+        ]},
+        { date:'Monday, 15 June 2026', matches:[
+          { group:'H', teamA:'Spain',       teamB:'Cabo Verde', score:'0–0', venue:'Atlanta (Mercedes-Benz)' },
+          { group:'G', teamA:'Belgium',     teamB:'Egypt',      score:'1–1', venue:'Seattle (Lumen Field)' },
+          { group:'H', teamA:'Saudi Arabia',teamB:'Uruguay',    score:'1–1', venue:'Miami (Hard Rock)' },
+          { group:'G', teamA:'IR Iran',     teamB:'New Zealand',score:'2–2', venue:'Los Angeles (SoFi)' },
+        ]},
+        { date:'Tuesday, 16 June 2026', matches:[
+          { group:'I', teamA:'France',    teamB:'Senegal', score:'3–1', venue:'New York/NJ (MetLife)' },
+          { group:'I', teamA:'Iraq',      teamB:'Norway',  score:'1–4', venue:'Boston (Gillette)' },
+          { group:'J', teamA:'Argentina', teamB:'Algeria', score:'3–0', venue:'Kansas City (Arrowhead)' },
+        ]},
+        { date:'Wednesday, 17 June 2026', matches:[
+          { group:'J', teamA:'Austria',   teamB:'Jordan',   score:'3–1', venue:"San Francisco (Levi's)" },
+          { group:'K', teamA:'Portugal',  teamB:'DR Congo', score:'1–1', venue:'Houston (NRG)' },
+          { group:'L', teamA:'England',   teamB:'Croatia',  score:'4–2', venue:'Dallas (AT&T)' },
+          { group:'L', teamA:'Ghana',     teamB:'Panama',   score:'1–0', venue:'Toronto (BMO Field)' },
+          { group:'K', teamA:'Uzbekistan',teamB:'Colombia', score:'1–3', venue:'Mexico City (Azteca)' },
+        ]},
+      ]},
+      { tab:'MD 2 · Jun 18–23', days:[
+        { date:'Thursday, 18 June 2026', matches:[
+          { group:'A', teamA:'Czechia',     teamB:'South Africa',   score:'1–1', venue:'Atlanta (Mercedes-Benz)' },
+          { group:'B', teamA:'Switzerland', teamB:'Bosnia & Herz.', score:'4–1', venue:'Los Angeles (SoFi)' },
+          { group:'B', teamA:'Canada',      teamB:'Qatar',          score:'6–0', venue:'Vancouver (BC Place)' },
+          { group:'A', teamA:'Mexico',      teamB:'South Korea',    score:'1–0', venue:'Guadalajara (Akron)' },
+        ]},
+        { date:'Friday, 19 June 2026', matches:[
+          { group:'D', teamA:'Türkiye', teamB:'Paraguay', score:'0–1', venue:"San Francisco (Levi's)" },
+          { group:'D', teamA:'USA',     teamB:'Australia',score:'2–0', venue:'Seattle (Lumen Field)' },
+          { group:'C', teamA:'Scotland',teamB:'Morocco',  score:'0–1', venue:'Boston (Gillette)' },
+          { group:'C', teamA:'Brazil',  teamB:'Haiti',    score:'3–0', venue:'Philadelphia (Lincoln)' },
+        ]},
+        { date:'Saturday, 20 June 2026', matches:[
+          { group:'F', teamA:'Netherlands',   teamB:'Sweden',        score:'5–1', venue:'Houston (NRG)' },
+          { group:'E', teamA:'Germany',       teamB:"Côte d'Ivoire", score:'2–1', venue:'Toronto (BMO Field)' },
+          { group:'E', teamA:'Ecuador',       teamB:'Curaçao',       score:'0–0', venue:'Kansas City (Arrowhead)' },
+        ]},
+        { date:'Sunday, 21 June 2026', matches:[
+          { group:'F', teamA:'Tunisia',    teamB:'Japan ★',    score:'0–4', venue:'Monterrey (BBVA)' },
+          { group:'H', teamA:'Spain',      teamB:'Saudi Arabia',score:'4–0', venue:'Atlanta (Mercedes-Benz)' },
+          { group:'G', teamA:'Belgium',    teamB:'IR Iran',    score:'0–0', venue:'Los Angeles (SoFi)' },
+          { group:'H', teamA:'Uruguay',    teamB:'Cabo Verde', score:'2–2', venue:'Miami (Hard Rock)' },
+          { group:'G', teamA:'New Zealand',teamB:'Egypt',      score:null,  venue:'Vancouver (BC Place)' },
+        ]},
+        { date:'Monday, 22 June 2026', matches:[
+          { group:'J', teamA:'Argentina',teamB:'Austria', score:null, venue:'Dallas (AT&T)' },
+          { group:'I', teamA:'France',   teamB:'Iraq',    score:null, venue:'Philadelphia (Lincoln)' },
+          { group:'I', teamA:'Norway',   teamB:'Senegal', score:null, venue:'New York/NJ (MetLife)' },
+          { group:'J', teamA:'Jordan',   teamB:'Algeria', score:null, venue:"San Francisco (Levi's)" },
+        ]},
+        { date:'Tuesday, 23 June 2026', matches:[
+          { group:'K', teamA:'Portugal', teamB:'Uzbekistan',score:null, venue:'Houston (NRG)' },
+          { group:'L', teamA:'England',  teamB:'Ghana',     score:null, venue:'Boston (Gillette)' },
+          { group:'L', teamA:'Panama',   teamB:'Croatia',   score:null, venue:'Toronto (BMO Field)' },
+          { group:'K', teamA:'Colombia', teamB:'DR Congo',  score:null, venue:'Guadalajara (Akron)' },
+        ]},
+      ]},
+      { tab:'MD 3 · Jun 24–27', days:[
+        { date:'Wednesday, 24 June 2026', matches:[
+          { group:'B', teamA:'Switzerland',   teamB:'Canada',      score:null, venue:'Vancouver (BC Place)' },
+          { group:'B', teamA:'Bosnia & Herz.',teamB:'Qatar',       score:null, venue:'Seattle (Lumen Field)' },
+          { group:'C', teamA:'Scotland',      teamB:'Brazil',      score:null, venue:'Miami (Hard Rock)' },
+          { group:'C', teamA:'Morocco',       teamB:'Haiti',       score:null, venue:'Atlanta (Mercedes-Benz)' },
+          { group:'A', teamA:'Czechia',       teamB:'Mexico',      score:null, venue:'Mexico City (Azteca)' },
+          { group:'A', teamA:'South Africa',  teamB:'South Korea', score:null, venue:'Monterrey (BBVA)' },
+        ]},
+        { date:'Thursday, 25 June 2026', matches:[
+          { group:'E', teamA:'Curaçao',    teamB:"Côte d'Ivoire", score:null, venue:'Philadelphia (Lincoln)' },
+          { group:'E', teamA:'Ecuador',    teamB:'Germany',       score:null, venue:'New York/NJ (MetLife)' },
+          { group:'F', teamA:'Japan',      teamB:'Sweden',        score:null, venue:'Dallas (AT&T)' },
+          { group:'F', teamA:'Tunisia',    teamB:'Netherlands',   score:null, venue:'Kansas City (Arrowhead)' },
+          { group:'D', teamA:'Türkiye',    teamB:'USA',           score:null, venue:'Los Angeles (SoFi)' },
+          { group:'D', teamA:'Paraguay',   teamB:'Australia',     score:null, venue:"San Francisco (Levi's)" },
+        ]},
+        { date:'Friday, 26 June 2026', matches:[
+          { group:'I', teamA:'Norway',     teamB:'France',       score:null, venue:'Boston (Gillette)' },
+          { group:'I', teamA:'Senegal',    teamB:'Iraq',         score:null, venue:'Toronto (BMO Field)' },
+          { group:'H', teamA:'Cabo Verde', teamB:'Saudi Arabia', score:null, venue:'Houston (NRG)' },
+          { group:'H', teamA:'Uruguay',    teamB:'Spain',        score:null, venue:'Guadalajara (Akron)' },
+          { group:'G', teamA:'Egypt',      teamB:'IR Iran',      score:null, venue:'Seattle (Lumen Field)' },
+          { group:'G', teamA:'New Zealand',teamB:'Belgium',      score:null, venue:'Vancouver (BC Place)' },
+        ]},
+        { date:'Saturday, 27 June 2026', matches:[
+          { group:'L', teamA:'Panama',   teamB:'England',    score:null, venue:'New York/NJ (MetLife)' },
+          { group:'L', teamA:'Croatia',  teamB:'Ghana',      score:null, venue:'Philadelphia (Lincoln)' },
+          { group:'K', teamA:'Colombia', teamB:'Portugal',   score:null, venue:'Miami (Hard Rock)' },
+          { group:'K', teamA:'DR Congo', teamB:'Uzbekistan', score:null, venue:'Atlanta (Mercedes-Benz)' },
+          { group:'J', teamA:'Algeria',  teamB:'Austria',    score:null, venue:'Kansas City (Arrowhead)' },
+          { group:'J', teamA:'Jordan',   teamB:'Argentina',  score:null, venue:'Dallas (AT&T)' },
+        ]},
+      ]},
+    ];
+
+    const tabsEl = document.getElementById('sched-tabs');
+    const bodyEl = document.getElementById('sched-body');
+
+    scheduleData.forEach((section, si) => {
+      const btn = document.createElement('button');
+      btn.className = 'tab-btn' + (si===0?' active':'');
+      btn.textContent = section.tab;
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+        document.querySelectorAll('.tab-pane').forEach(p=>p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('pane-'+si).classList.add('active');
+      });
+      tabsEl.appendChild(btn);
+
+      const pane = document.createElement('div');
+      pane.className = 'tab-pane'+(si===0?' active':'');
+      pane.id = 'pane-'+si;
+
+      section.days.forEach(day => {
+        const div = document.createElement('div');
+        div.innerHTML = `<div class="date-divider">${day.date}</div>` +
+          day.matches.map(m => {
+            const scoreHTML = m.score
+              ? `<div class="score-box"><span class="score-num">${m.score.split('–')[0]}</span><span class="score-sep">–</span><span class="score-num">${m.score.split('–')[1]}</span></div><span class="score-ft">FT</span>`
+              : `<div class="score-upcoming">vs</div>`;
+            return `<div class="match-row">
+              <span class="match-group-badge">GRP ${m.group}</span>
+              <div class="match-teams">
+                <span class="team-a">${m.teamA}</span>
+                ${scoreHTML}
+                <span class="team-b">${m.teamB}</span>
+              </div>
+              <span class="match-venue">${m.venue}</span>
+            </div>`;
+          }).join('');
+        pane.appendChild(div);
+      });
+      bodyEl.appendChild(pane);
+    });
+
+    /* SCROLL PHYSICS */
+    const ball            = document.getElementById('moving-ball');
+    const groupsContent   = document.getElementById('groups-content');
+    const scheduleOverlay = document.getElementById('schedule-overlay');
+    const scheduleSection = document.getElementById('schedule');
+
+    window.addEventListener('scroll', () => {
+      const sectionTop = scheduleSection.getBoundingClientRect().top + window.scrollY;
+      const scrollTop  = window.scrollY - sectionTop;
+      const maxScroll  = window.innerHeight;
+      let progress = Math.min(Math.max(scrollTop / maxScroll, 0), 1);
+
+      groupsContent.style.opacity   = Math.max(1 - progress*1.4, 0);
+      scheduleOverlay.style.opacity = progress;
+      scheduleOverlay.style.pointerEvents = progress >= 0.95 ? 'auto' : 'none';
+
+      if (scrollTop < 0 || progress === 0) ball.style.opacity = 0;
+      else if (progress < 0.85)            ball.style.opacity = Math.min(progress*5, 1);
+      else                                 ball.style.opacity = Math.max((1-progress)*6, 0);
+
+      const startX = window.innerWidth-160, startY = window.innerHeight-160;
+      ball.style.left      = `${startX+(-180-startX)*progress}px`;
+      ball.style.top       = `${startY+(-180-startY)*progress}px`;
+      ball.style.transform = `scale(${1+6.0*progress})`;
+    }, { passive: true });
+  }
+
+  init();
+</script>
+
+</body>
+</html>

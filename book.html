@@ -1,0 +1,1725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Book Tickets — FanPark</title>
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<style>
+/* ── FONTS ── */
+@font-face {
+  font-family: 'GothamUltra';
+  src: url('assets/fonts/Gotham Ultra.otf') format('opentype');
+  font-weight: 900;
+}
+@font-face {
+  font-family: 'Poppins';
+  src: url('assets/fonts/Poppins-Regular.ttf') format('truetype');
+  font-weight: 400;
+}
+@font-face {
+  font-family: 'Poppins';
+  src: url('assets/fonts/Poppins-Medium.ttf') format('truetype');
+  font-weight: 500;
+}
+@font-face {
+  font-family: 'Poppins';
+  src: url('assets/fonts/Poppins-SemiBold.ttf') format('truetype');
+  font-weight: 600;
+}
+
+/* ── RESET ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --green-avail: #A8F97D;
+  --green-select: #76ED5D;
+  --black: #000000;
+  --white: #ffffff;
+  --off-white: #F7F7F7;
+  --border: #E5E5E5;
+  --border-dark: #CCCCCC;
+  --muted: #999999;
+  --danger: #E53935;
+  --success: #2E7D32;
+  --radius: 12px;
+  --sidebar-w: 340px;
+  --topbar-h: 64px;
+  --steps-h: 48px;
+}
+
+body {
+  background: var(--white);
+  color: var(--black);
+  font-family: 'Poppins', sans-serif;
+  font-weight: 400;
+  font-size: 14px;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ══════════════════════════════════
+   TOP BAR
+══════════════════════════════════ */
+.topbar {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 200;
+  background: var(--white);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 32px;
+  height: var(--topbar-h);
+}
+.topbar-brand {
+  font-family: 'GothamUltra', sans-serif;
+  font-size: 20px;
+  letter-spacing: 1px;
+  color: var(--black);
+  text-transform: uppercase;
+}
+.topbar-match {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+  text-align: center;
+}
+.topbar-match strong { color: var(--black); font-weight: 600; }
+.topbar-right {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+/* ══════════════════════════════════
+   STEPS BAR
+══════════════════════════════════ */
+.steps-bar {
+  position: fixed; top: var(--topbar-h); left: 0; right: 0; z-index: 199;
+  background: var(--white);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center;
+  height: var(--steps-h);
+  padding: 0 32px;
+  gap: 0;
+}
+.step-item {
+  display: flex; align-items: center; gap: 10px;
+  font-size: 12px; font-weight: 500;
+  color: var(--muted);
+  padding-right: 24px;
+  position: relative;
+}
+.step-item + .step-item::before {
+  content: '';
+  position: absolute; left: -12px; top: 50%; transform: translateY(-50%);
+  width: 16px; height: 1px;
+  background: var(--border-dark);
+}
+.step-num {
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border-dark);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px; font-weight: 600;
+  background: var(--white);
+  color: var(--muted);
+  flex-shrink: 0;
+}
+.step-item.active { color: var(--black); }
+.step-item.active .step-num {
+  background: var(--black);
+  color: var(--white);
+  border-color: var(--black);
+}
+.step-item.done { color: var(--black); }
+.step-item.done .step-num {
+  background: var(--black);
+  color: var(--white);
+  border-color: var(--black);
+}
+
+/* ══════════════════════════════════
+   STAGE SYSTEM
+══════════════════════════════════ */
+.stage { display: none; }
+.stage.active { display: flex; flex-direction: column; }
+
+/* ══════════════════════════════════
+   STAGE 1 — QUANTITY
+══════════════════════════════════ */
+#stage-qty {
+  min-height: 100vh;
+  padding-top: calc(var(--topbar-h) + var(--steps-h));
+  align-items: center;
+  justify-content: center;
+  background: var(--white);
+}
+
+.qty-wrapper {
+  width: 100%;
+  max-width: 520px;
+  padding: 40px 20px;
+}
+
+.qty-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+
+.qty-heading {
+  font-size: 32px;
+  font-weight: 600;
+  color: var(--black);
+  line-height: 1.2;
+  margin-bottom: 6px;
+}
+
+.qty-sub {
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 400;
+  margin-bottom: 40px;
+}
+
+/* Match card */
+.match-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  margin-bottom: 32px;
+  background: var(--white);
+}
+.match-card-label {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 14px;
+}
+.match-teams-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.team-block { text-align: center; }
+.team-name {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--black);
+  display: block;
+}
+.team-country {
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 400;
+}
+.match-vs {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  padding: 6px 16px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.match-meta-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0;
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+}
+.meta-cell {
+  text-align: center;
+  padding: 0 8px;
+}
+.meta-cell + .meta-cell { border-left: 1px solid var(--border); }
+.meta-cell-label {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--muted);
+  display: block;
+  margin-bottom: 4px;
+}
+.meta-cell-val {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--black);
+}
+
+/* Quantity selector */
+.qty-section-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 14px;
+}
+.qty-options {
+  display: flex;
+  gap: 14px;
+  margin-bottom: 32px;
+}
+.qty-btn {
+  flex: 1;
+  height: 72px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--white);
+  color: var(--black);
+  cursor: pointer;
+  transition: all 0.15s;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+.qty-btn-num {
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--black);
+}
+.qty-btn-sub {
+  font-size: 10px;
+  font-weight: 400;
+  color: var(--muted);
+  font-family: 'Poppins', sans-serif;
+}
+.qty-btn:hover {
+  border-color: var(--black);
+}
+.qty-btn.selected {
+  border-color: var(--black);
+  border-width: 2px;
+  background: var(--off-white);
+}
+.qty-btn.selected .qty-btn-num { color: var(--black); }
+
+/* Price note */
+.price-note {
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 24px;
+  font-weight: 400;
+}
+.price-note strong { color: var(--black); font-weight: 600; }
+
+/* Primary button */
+.btn-primary {
+  width: 100%;
+  height: 48px;
+  background: var(--black);
+  color: var(--white);
+  border: none;
+  border-radius: var(--radius);
+  font-family: 'Poppins', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  letter-spacing: 0.3px;
+  transition: opacity 0.15s;
+}
+.btn-primary:hover { opacity: 0.85; }
+.btn-primary:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+/* ══════════════════════════════════
+   STAGE 2 — SEAT SELECTION
+══════════════════════════════════ */
+#stage-seat {
+  padding-top: calc(var(--topbar-h) + var(--steps-h));
+  min-height: 100vh;
+  flex-direction: row;
+}
+
+.seat-layout {
+  display: flex;
+  width: 100%;
+  height: calc(100vh - var(--topbar-h) - var(--steps-h));
+  position: relative;
+}
+
+/* Canvas */
+.canvas-area {
+  flex: 1;
+  overflow: hidden;
+  position: relative;
+  background: #fff; /* Pure white */
+  cursor: grab;
+  border-right: 1px solid var(--border);
+}
+.canvas-area:active { cursor: grabbing; }
+
+#stadium-svg-wrap { position: absolute; transform-origin: 0 0; width: 1036px; height: 823px; }
+
+/* Zoom controls */
+.zoom-controls {
+  position: absolute;
+  bottom: 20px; left: 20px;
+  display: flex; flex-direction: column; gap: 4px;
+  z-index: 10;
+}
+.zoom-btn {
+  width: 34px; height: 34px;
+  background: var(--white);
+  border: 1px solid var(--border-dark);
+  border-radius: 8px;
+  color: var(--black);
+  font-size: 18px;
+  font-family: 'Poppins', sans-serif;
+  font-weight: 400;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: background 0.1s;
+}
+.zoom-btn:hover { background: var(--off-white); }
+
+/* Pan hint */
+.pan-hint {
+  position: absolute;
+  top: 14px; left: 50%; transform: translateX(-50%);
+  background: rgba(255,255,255,0.92);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 5px 16px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted);
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 10;
+}
+
+/* Legend */
+.seat-legend {
+  position: absolute;
+  bottom: 20px; right: 20px;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 16px;
+  display: flex; flex-direction: column; gap: 8px;
+  z-index: 10;
+}
+.legend-item {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 11px; font-weight: 500; color: var(--black);
+}
+.legend-dot {
+  width: 12px; height: 12px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+/* Sidebar */
+.seat-sidebar {
+  width: var(--sidebar-w);
+  background: var(--white);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  overflow-y: auto;
+}
+
+.sidebar-section {
+  padding: 24px 24px 0;
+}
+.sidebar-section + .sidebar-section {
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+  margin-top: 20px;
+}
+
+.sidebar-label {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 14px;
+}
+
+/* Selection status */
+.sel-progress {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.sel-big {
+  font-size: 36px;
+  font-weight: 600;
+  color: var(--black);
+  line-height: 1;
+}
+.sel-of {
+  font-size: 14px;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.progress-bar-wrap {
+  height: 4px;
+  background: var(--border);
+  border-radius: 2px;
+  margin-bottom: 16px;
+  overflow: hidden;
+}
+.progress-bar-fill {
+  height: 100%;
+  background: var(--black);
+  border-radius: 2px;
+  transition: width 0.3s;
+  width: 0%;
+}
+
+/* Seat tags */
+.sel-tags {
+  display: flex; flex-wrap: wrap; gap: 6px;
+  min-height: 28px;
+}
+.seat-tag {
+  background: var(--off-white);
+  border: 1px solid var(--border-dark);
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 11px; font-weight: 600;
+  color: var(--black);
+  display: flex; align-items: center; gap: 6px;
+}
+.seat-tag-remove {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1;
+}
+.seat-tag-remove:hover { color: var(--black); }
+.no-seats-msg {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+/* Lock timer */
+.lock-timer {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--off-white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 16px;
+  margin-top: 16px;
+}
+.lock-timer.visible { display: flex; }
+.lock-timer-text {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.lock-timer-val {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--black);
+  font-variant-numeric: tabular-nums;
+}
+.lock-timer-val.urgent { color: var(--danger); }
+
+/* Ticket details */
+.ticket-detail-rows {
+  display: flex; flex-direction: column; gap: 0;
+}
+.detail-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+.detail-row:last-child { border-bottom: none; }
+.detail-key { color: var(--muted); font-weight: 400; }
+.detail-val { color: var(--black); font-weight: 600; text-align: right; }
+.detail-total-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 14px 0 0;
+  margin-top: 4px;
+  border-top: 1.5px solid var(--black);
+}
+.detail-total-key { font-size: 13px; font-weight: 600; color: var(--black); }
+.detail-total-val { font-size: 20px; font-weight: 600; color: var(--black); }
+
+/* Sidebar bottom */
+.sidebar-bottom {
+  padding: 20px 24px 24px;
+  margin-top: auto;
+  border-top: 1px solid var(--border);
+}
+.secure-note {
+  font-size: 10px;
+  font-weight: 400;
+  color: var(--muted);
+  text-align: center;
+  margin-top: 10px;
+  letter-spacing: 0.2px;
+}
+
+/* ══════════════════════════════════
+   STAGE 3 — RECEIPT PRINTER
+══════════════════════════════════ */
+#stage-success {
+  min-height: 100vh;
+  padding-top: calc(var(--topbar-h) + var(--steps-h) + 40px);
+  padding-bottom: 60px;
+  align-items: center;
+  justify-content: flex-start;
+  background: var(--off-white);
+}
+
+.printer-wrap {
+  width: 100%;
+  max-width: 380px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 20px;
+}
+
+.printer-machine {
+  position: relative;
+  width: 100%;
+  background: #1c1c1c;
+  border-radius: 24px;
+  padding: 14px 14px 26px;
+  box-shadow:
+    0 20px 36px -20px rgba(0,0,0,0.45),
+    inset 0 1px 0 rgba(255,255,255,0.08),
+    inset 0 -1px 0 rgba(0,0,0,0.4);
+}
+.printer-slot {
+  position: absolute;
+  left: 24px; right: 24px; bottom: 14px;
+  height: 8px;
+  border-radius: 4px;
+  background: #000;
+  box-shadow: inset 0 1px 2px rgba(0,0,0,0.8);
+}
+
+.printer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 34px;
+  margin-bottom: 10px;
+}
+.printer-logo {
+  font-family: 'GothamUltra', sans-serif;
+  font-size: 13px;
+  letter-spacing: 1px;
+  color: var(--white);
+  text-transform: uppercase;
+}
+.printer-home-btn {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(255,255,255,0.1);
+  border: 1px solid rgba(255,255,255,0.16);
+  color: var(--white);
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-family: 'Poppins', sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.printer-home-btn:hover { background: rgba(255,255,255,0.18); }
+.printer-home-btn svg { width: 12px; height: 12px; }
+
+.printer-screen {
+  position: relative;
+  border-radius: 14px;
+  background: #000;
+  padding: 16px;
+  color: var(--white);
+  box-shadow: inset 0 0 24px 4px rgba(0,0,0,0.5);
+}
+.printer-screen-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 13px;
+  font-weight: 400;
+  margin-bottom: 14px;
+  color: #ddd;
+}
+.printer-screen-line strong { color: var(--white); font-weight: 600; }
+
+.printer-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.printer-status-icon {
+  width: 18px; height: 18px;
+  display: flex; align-items: center; justify-content: center;
+  color: #bbb;
+  flex-shrink: 0;
+}
+.printer-status-icon svg { width: 100%; height: 100%; }
+.printer-status-icon.spin svg { animation: printer-spin 0.8s linear infinite; }
+[data-stage="complete"] .printer-status-icon { color: #6ee88a; }
+
+.printer-status-text {
+  font-size: 12px;
+  font-weight: 500;
+  color: #bbb;
+}
+[data-stage="complete"] .printer-status-text { color: #eee; }
+
+/* ── Output well + paper: natural "stepper motor" feed ── */
+.printer-output {
+  width: calc(100% - 48px);
+  margin-top: -14px;
+  overflow: hidden;
+  position: relative;
+  z-index: 5;
+}
+.printer-paper {
+  background: var(--white);
+  padding: 26px 22px 30px;
+  font-family: 'Poppins', sans-serif;
+  color: var(--black);
+  transform: translateY(calc(-100% + 2px)); /* tucked just behind the slot, tiny sliver visible */
+  opacity: 0;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.16);
+  clip-path: polygon(0 0,100% 0,100% calc(100% - 4px),96% 100%,92% calc(100% - 4px),88% 100%,84% calc(100% - 4px),80% 100%,76% calc(100% - 4px),72% 100%,68% calc(100% - 4px),64% 100%,60% calc(100% - 4px),56% 100%,52% calc(100% - 4px),48% 100%,44% calc(100% - 4px),40% 100%,36% calc(100% - 4px),32% 100%,28% calc(100% - 4px),24% 100%,20% calc(100% - 4px),16% 100%,12% calc(100% - 4px),8% 100%,4% calc(100% - 4px),0 100%);
+  transition: opacity 0.2s ease;
+}
+
+/* Stepped, natural feed — bursts + pauses like a real thermal stepper motor */
+@keyframes paper-feed-stepped {
+  0%     { transform: translateY(calc(-100% + 2px)); }
+  7.5%   { transform: translateY(-91%); }
+  10.5%  { transform: translateY(-91%); }
+  18%    { transform: translateY(-81%); }
+  21%    { transform: translateY(-81%); }
+  28.5%  { transform: translateY(-70%); }
+  31.5%  { transform: translateY(-70%); }
+  39%    { transform: translateY(-58%); }
+  42%    { transform: translateY(-58%); }
+  49.5%  { transform: translateY(-45%); }
+  52.5%  { transform: translateY(-45%); }
+  60%    { transform: translateY(-32%); }
+  63%    { transform: translateY(-32%); }
+  70.5%  { transform: translateY(-20%); }
+  73.5%  { transform: translateY(-20%); }
+  81%    { transform: translateY(-10%); }
+  84%    { transform: translateY(-10%); }
+  91.5%  { transform: translateY(-3%); }
+  94.5%  { transform: translateY(-3%); }
+  100%   { transform: translateY(0%); }
+}
+
+[data-stage="printing"] .printer-paper {
+  animation: paper-feed-stepped 1.7s linear forwards;
+  opacity: 1;
+}
+
+[data-stage="complete"] .printer-paper {
+  transform: translateY(0%);
+  opacity: 1;
+}
+
+.paper-heading {
+  font-size: 22px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+.paper-sub {
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 20px;
+  line-height: 1.5;
+}
+.paper-ticket-card {
+  background: var(--off-white);
+  border-radius: var(--radius);
+  padding: 18px;
+}
+.paper-ticket-label {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+.paper-ticket-id {
+  font-size: 17px;
+  font-weight: 600;
+  font-family: monospace;
+  letter-spacing: 1px;
+  margin-bottom: 14px;
+}
+.paper-info-lines div {
+  font-size: 13px;
+  margin-bottom: 5px;
+}
+
+@keyframes printer-spin { to { transform: rotate(360deg); } }
+
+/* ══════════════════════════════════
+   PROCESSING OVERLAY
+══════════════════════════════════ */
+.overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(255,255,255,0.85);
+  z-index: 500;
+  align-items: center; justify-content: center;
+}
+.overlay.show { display: flex; }
+.overlay-card {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 40px 48px;
+  text-align: center;
+  max-width: 320px;
+}
+.spinner {
+  width: 36px; height: 36px;
+  border: 2.5px solid var(--border);
+  border-top-color: var(--black);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  margin: 0 auto 20px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.overlay-heading {
+  font-size: 16px; font-weight: 600; color: var(--black); margin-bottom: 6px;
+}
+.overlay-msg {
+  font-size: 12px; color: var(--muted); font-weight: 400;
+}
+
+/* ══════════════════════════════════
+   TOAST
+══════════════════════════════════ */
+.toast-wrap {
+  position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%);
+  z-index: 999; display: flex; flex-direction: column; align-items: center; gap: 8px;
+}
+.toast {
+  background: var(--white);
+  border: 1px solid var(--border-dark);
+  border-radius: 10px;
+  padding: 10px 20px;
+  font-size: 12px; font-weight: 500;
+  color: var(--black);
+  box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+  animation: slideup 0.2s ease;
+  max-width: 340px; text-align: center;
+}
+.toast.error { border-color: var(--danger); color: var(--danger); }
+.toast.success { border-color: #2E7D32; color: #2E7D32; }
+.toast.warn { border-color: #888; color: #444; }
+@keyframes slideup { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
+
+/* ══════════════════════════════════
+   SVG SEAT STYLES (injected)
+══════════════════════════════════ */
+/* Applied via JS after SVG loads */
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<header class="topbar">
+  <div class="topbar-brand">FanPark</div>
+  <div class="topbar-match">
+    <strong>Argentina vs Portugal</strong> &nbsp;&middot;&nbsp; June 28, 2026 &nbsp;&middot;&nbsp; 10:00 PM &nbsp;&middot;&nbsp; La Bombonera
+  </div>
+  <div class="topbar-right">FIFA World Cup 2026</div>
+</header>
+
+<!-- STEPS BAR -->
+<nav class="steps-bar">
+  <div class="step-item active" id="step-1">
+    <div class="step-num">1</div>
+    <span>Quantity</span>
+  </div>
+  <div class="step-item" id="step-2">
+    <div class="step-num">2</div>
+    <span>Select Seats</span>
+  </div>
+  <div class="step-item" id="step-3">
+    <div class="step-num">3</div>
+    <span>Payment</span>
+  </div>
+</nav>
+
+<!-- TOAST CONTAINER -->
+<div class="toast-wrap" id="toast-wrap"></div>
+
+<!-- PROCESSING OVERLAY -->
+<div class="overlay" id="overlay">
+  <div class="overlay-card">
+    <div class="spinner"></div>
+    <div class="overlay-heading">Please wait</div>
+    <div class="overlay-msg" id="overlay-msg">Securing your seats...</div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════
+     STAGE 1 — QUANTITY
+════════════════════════════════════ -->
+<section class="stage active" id="stage-qty">
+  <div class="qty-wrapper">
+
+    <div class="qty-label">Step 1 of 3</div>
+    <div class="qty-heading">How many tickets?</div>
+    <div class="qty-sub">Select the number of tickets you'd like to book.</div>
+
+    <!-- Match card -->
+    <div class="match-card">
+      <div class="match-card-label">Match Details</div>
+      <div class="match-teams-row">
+        <div class="team-block">
+          <span class="team-name">Argentina</span>
+          <span class="team-country">Group A</span>
+        </div>
+        <div class="match-vs">VS</div>
+        <div class="team-block">
+          <span class="team-name">Portugal</span>
+          <span class="team-country">Group A</span>
+        </div>
+      </div>
+      <div class="match-meta-row">
+        <div class="meta-cell">
+          <span class="meta-cell-label">Date</span>
+          <span class="meta-cell-val">June 28, 2026</span>
+        </div>
+        <div class="meta-cell">
+          <span class="meta-cell-label">Time</span>
+          <span class="meta-cell-val">10:00 PM</span>
+        </div>
+        <div class="meta-cell">
+          <span class="meta-cell-label">Stadium</span>
+          <span class="meta-cell-val">La Bombonera</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quantity -->
+    <div class="qty-section-label">Number of tickets</div>
+    <div class="qty-options">
+      <button class="qty-btn" data-qty="1" onclick="selectQty(1)">
+        <span class="qty-btn-num">1</span>
+        <span class="qty-btn-sub">ticket</span>
+      </button>
+      <button class="qty-btn" data-qty="2" onclick="selectQty(2)">
+        <span class="qty-btn-num">2</span>
+        <span class="qty-btn-sub">tickets</span>
+      </button>
+    </div>
+
+    <div class="price-note">Category A &mdash; <strong>4,500 INR</strong> per ticket. Maximum 2 tickets per booking.</div>
+
+    <button class="btn-primary" id="qty-continue-btn" disabled onclick="goToSeatStage()">
+      Continue to Seat Selection
+    </button>
+
+  </div>
+</section>
+
+<!-- ════════════════════════════════════
+     STAGE 2 — SEAT SELECTION
+════════════════════════════════════ -->
+<section class="stage" id="stage-seat">
+  <div class="seat-layout">
+
+    <!-- Canvas -->
+    <div class="canvas-area" id="canvas-area">
+      <div class="pan-hint">Scroll to zoom &middot; Drag to pan &middot; Click green sections to select</div>
+
+      <div id="stadium-svg-wrap">
+        <!-- SVG loaded via JS from assets/finalStad.svg -->
+      </div>
+
+      <div class="zoom-controls">
+        <button class="zoom-btn" onclick="adjustZoom(0.2)" title="Zoom in">+</button>
+        <button class="zoom-btn" onclick="adjustZoom(-0.2)" title="Zoom out">&#8722;</button>
+        <button class="zoom-btn" onclick="resetView()" title="Reset" style="font-size:11px;font-family:'Poppins',sans-serif;">R</button>
+      </div>
+
+      <div class="seat-legend">
+        <div class="legend-item">
+          <div class="legend-dot" style="background:#A8F97D;border:1px solid #ccc;"></div>
+          Available
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:#76ED5D;border:1px solid #aaa;"></div>
+          Selected
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:#E53935;opacity:0.7;"></div>
+          Reserved
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:#CCCCCC;"></div>
+          Unavailable
+        </div>
+      </div>
+    </div>
+
+    <!-- Sidebar -->
+    <aside class="seat-sidebar">
+
+      <!-- Selection count -->
+      <div class="sidebar-section">
+        <div class="sidebar-label">Your selection</div>
+        <div class="sel-progress">
+          <span class="sel-big" id="sel-count">0</span>
+          <span class="sel-of">of <span id="sel-needed">?</span> selected</span>
+        </div>
+        <div class="progress-bar-wrap">
+          <div class="progress-bar-fill" id="progress-fill"></div>
+        </div>
+        <div class="sel-tags" id="sel-tags">
+          <span class="no-seats-msg">No seats selected yet. Click a green section on the map.</span>
+        </div>
+
+        <!-- Lock timer -->
+        <div class="lock-timer" id="lock-timer">
+          <span class="lock-timer-text">Seats held for</span>
+          <span class="lock-timer-val" id="lock-timer-val">5:00</span>
+        </div>
+      </div>
+
+      <!-- Ticket details (shown once seats chosen) -->
+      <div class="sidebar-section" id="ticket-details-section" style="display:none;">
+        <div class="sidebar-label">Ticket details</div>
+        <div class="ticket-detail-rows">
+          <div class="detail-row">
+            <span class="detail-key">Match</span>
+            <span class="detail-val">Argentina vs Portugal</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-key">Date</span>
+            <span class="detail-val">June 28, 2026</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-key">Time</span>
+            <span class="detail-val">10:00 PM</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-key">Stadium</span>
+            <span class="detail-val">La Bombonera</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-key">Sections</span>
+            <span class="detail-val" id="detail-seats">--</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-key">Category</span>
+            <span class="detail-val">Category A</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-key">Price per seat</span>
+            <span class="detail-val">4,500 INR</span>
+          </div>
+        </div>
+        <div class="detail-total-row">
+          <span class="detail-total-key">Total</span>
+          <span class="detail-total-val" id="detail-total">0 INR</span>
+        </div>
+      </div>
+
+      <!-- Pay button -->
+      <div class="sidebar-bottom">
+        <button class="btn-primary" id="pay-btn" disabled onclick="initiatePayment()">
+          Continue to Payment
+        </button>
+        <div class="secure-note">Secured by Razorpay &middot; 256-bit SSL encryption</div>
+      </div>
+
+    </aside>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════
+     STAGE 3 — RECEIPT PRINTER
+════════════════════════════════════ -->
+<section class="stage" id="stage-success">
+  <div class="printer-wrap" id="printer-wrap" data-stage="processing">
+
+    <div class="printer-machine">
+      <div class="printer-header">
+        <div class="printer-logo">FanPark</div>
+        <button class="printer-home-btn" onclick="window.location.href='home.html'">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l9 8h-3v9h-5v-6H11v6H6v-9H3l9-8z"/></svg>
+          Home
+        </button>
+      </div>
+
+      <div class="printer-screen">
+        <div class="printer-screen-line">
+          <span>Argentina vs Portugal</span>
+          <strong id="printer-total">0 INR</strong>
+        </div>
+        <div class="printer-status">
+          <span class="printer-status-icon spin" id="printer-status-icon"></span>
+          <span class="printer-status-text" id="printer-status-text">Processing your order</span>
+        </div>
+      </div>
+
+      <div class="printer-slot"></div>
+    </div>
+
+    <div class="printer-output">
+      <div class="printer-paper" id="printer-paper">
+        <div class="paper-heading">Booking Confirmed</div>
+        <div class="paper-sub">Your tickets have been booked. A confirmation email will be sent shortly.</div>
+        <div class="paper-ticket-card">
+          <div class="paper-ticket-label">Ticket ID</div>
+          <div class="paper-ticket-id" id="success-ticket-id">TKT---------</div>
+          <div class="paper-info-lines">
+            <div>Argentina vs Portugal</div>
+            <div>June 28, 2026 &middot; 10:00 PM</div>
+            <div>La Bombonera</div>
+            <div>Sections: <strong id="success-seats"></strong></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+
+<script>
+/* ══════════════════════════════════════════
+   CONFIG
+══════════════════════════════════════════ */
+const API       = 'http://localhost:5000'; // your Express backend
+const MATCH_ID  = 1;
+const PRICE     = 4500;
+const LOCK_SEC  = 300;
+
+/* ══════════════════════════════════════════
+   STATE
+══════════════════════════════════════════ */
+let S = {
+  qty:         0,
+  seats:       [],
+  lockExpiry:  null,
+  lockInterval:null,
+  paying:      false,
+  sessionId:   null,
+  svgLoaded:   false,
+  token:       null,
+};
+
+/* ══════════════════════════════════════════
+   AUTH — get Supabase access_token from localStorage
+   (stored by home.html after Supabase login)
+══════════════════════════════════════════ */
+function getToken() {
+  return localStorage.getItem('access_token') || null;
+}
+
+function authHeaders() {
+  const token = getToken();
+  if (!token) {
+    showToast('You must be logged in to book.', 'error');
+    setTimeout(() => window.location.href = 'index.html', 1500);
+    throw new Error('No auth token');
+  }
+  return {
+    'Content-Type': 'application/json',
+    'Authorization': `Bearer ${token}`,
+  };
+}
+
+/* ══════════════════════════════════════════
+   LOAD SVG + FETCH LIVE SEAT STATUS
+══════════════════════════════════════════ */
+async function loadStadiumSVG() {
+  const wrap = document.getElementById('stadium-svg-wrap');
+  try {
+    const resp = await fetch('assets/finalStad.svg', { cache: 'no-store' });
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const text = await resp.text();
+    if (!text.includes('<svg')) throw new Error('Not valid SVG');
+    wrap.innerHTML = text;
+    S.svgLoaded = true;
+    initSeatInteractivity();
+    await applyLiveSeatStatus();   // ← fetch real DB status
+  } catch (e) {
+    console.error('[FanPark] SVG load failed:', e);
+    wrap.innerHTML = `<div style="padding:40px;color:#E53935;font-size:13px;">
+      <strong>Couldn't load stadium map.</strong><br/>${e.message}
+    </div>`;
+  }
+}
+
+// Fetch seat statuses from backend and mark locked/booked seats on SVG
+async function applyLiveSeatStatus() {
+  try {
+    const res = await fetch(`${API}/booking/seats?matchId=${MATCH_ID}`, {
+      headers: authHeaders(),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Failed');
+
+    data.seats.forEach(seat => {
+      const el = document.getElementById('seat-' + seat.seat_number);
+      if (!el) return;
+      if (seat.display_status === 'booked') {
+        el.classList.add('locked-other');
+        el.style.fill = '#CCCCCC';
+      } else if (seat.display_status === 'held') {
+        el.classList.add('locked-other');
+      }
+    });
+  } catch (e) {
+    console.warn('[FanPark] Could not load live seat status:', e.message);
+  }
+}
+
+function initSeatInteractivity() {
+  const svg = document.querySelector('#stadium-svg-wrap svg');
+  if (!svg) return;
+
+  const style = document.createElement('style');
+  style.textContent = `
+    #stadium-svg-wrap .cls-2 { cursor: pointer; transition: fill 0.12s; }
+    #stadium-svg-wrap .cls-2:hover { fill: #90f060; }
+    #stadium-svg-wrap .cls-2.selected { fill: #76ED5D !important; }
+    #stadium-svg-wrap .cls-2.locked-other { fill: #E53935 !important; opacity: 0.65; cursor: not-allowed; pointer-events: none; }
+    #stadium-svg-wrap text { pointer-events: none; }
+  `;
+  document.head.appendChild(style);
+
+  function getRootSpaceCenter(el) {
+    const bbox = el.getBBox();
+    const ctm  = el.getCTM();
+    const pt   = svg.createSVGPoint();
+    pt.x = bbox.x + bbox.width  / 2;
+    pt.y = bbox.y + bbox.height / 2;
+    return pt.matrixTransform(ctm);
+  }
+
+  const seatEls = Array.from(document.querySelectorAll('#stadium-svg-wrap .cls-2'));
+  const textEls = Array.from(svg.querySelectorAll('text'));
+
+  const labels = textEls.map(t => {
+    const label = (t.textContent || '').trim();
+    if (!label) return null;
+    const c = getRootSpaceCenter(t);
+    return { el: t, label, cx: c.x, cy: c.y, used: false };
+  }).filter(Boolean);
+
+  seatEls.forEach(el => {
+    const c = getRootSpaceCenter(el);
+    let best = null, bestDist = Infinity;
+    labels.forEach(l => {
+      if (l.used) return;
+      const dx = l.cx - c.x, dy = l.cy - c.y;
+      const dist = dx*dx + dy*dy;
+      if (dist < bestDist) { bestDist = dist; best = l; }
+    });
+    if (!best) return;
+    best.used = true;
+    const seatId = best.label;
+    el.dataset.seat = seatId;
+    el.setAttribute('id', 'seat-' + seatId);
+    el.addEventListener('click', () => handleSeatClick(el, seatId));
+  });
+
+  restoreSession();
+}
+
+/* ══════════════════════════════════════════
+   STAGE NAVIGATION
+══════════════════════════════════════════ */
+function showStage(name) {
+  document.querySelectorAll('.stage').forEach(s => s.classList.remove('active'));
+  document.getElementById('stage-' + name).classList.add('active');
+  const map = { qty:1, seat:2, success:3 };
+  const cur = map[name] || 1;
+  for (let i = 1; i <= 3; i++) {
+    const el = document.getElementById('step-' + i);
+    el.classList.remove('active','done');
+    if (i < cur) el.classList.add('done');
+    if (i === cur) el.classList.add('active');
+  }
+}
+
+/* ══════════════════════════════════════════
+   STAGE 1 — QUANTITY
+══════════════════════════════════════════ */
+function selectQty(n) {
+  S.qty = n;
+  document.querySelectorAll('.qty-btn').forEach(b => b.classList.remove('selected'));
+  document.querySelector(`.qty-btn[data-qty="${n}"]`).classList.add('selected');
+  document.getElementById('qty-continue-btn').disabled = false;
+}
+
+function goToSeatStage() {
+  if (!S.qty) return;
+  if (!getToken()) {
+    showToast('Please log in first.', 'error');
+    setTimeout(() => window.location.href = 'index.html', 1500);
+    return;
+  }
+  document.getElementById('sel-needed').textContent = S.qty;
+  showStage('seat');
+  initCanvas();
+  if (!S.svgLoaded) loadStadiumSVG();
+}
+
+/* ══════════════════════════════════════════
+   CANVAS — ZOOM + PAN (unchanged)
+══════════════════════════════════════════ */
+let zoom = 0.65, panX = 0, panY = 0;
+let dragging = false, dStart = {x:0,y:0}, pStart = {x:0,y:0};
+
+function initCanvas() {
+  const area = document.getElementById('canvas-area');
+  const svgW = 1036, svgH = 823;
+  panX = (area.clientWidth  - svgW * zoom) / 2;
+  panY = (area.clientHeight - svgH * zoom) / 2;
+  applyTransform();
+
+  area.addEventListener('wheel', e => {
+    e.preventDefault();
+    const r  = area.getBoundingClientRect();
+    const mx = e.clientX - r.left, my = e.clientY - r.top;
+    const d  = e.deltaY < 0 ? 0.1 : -0.1;
+    const nz = Math.max(0.25, Math.min(3.5, zoom + d));
+    panX = mx - (mx - panX) * (nz / zoom);
+    panY = my - (my - panY) * (nz / zoom);
+    zoom = nz;
+    applyTransform();
+  }, {passive:false});
+
+  area.addEventListener('mousedown', e => {
+    if (e.target.closest('.cls-2')) return;
+    dragging = true;
+    dStart = {x: e.clientX, y: e.clientY};
+    pStart = {x: panX, y: panY};
+  });
+  window.addEventListener('mousemove', e => {
+    if (!dragging) return;
+    panX = pStart.x + (e.clientX - dStart.x);
+    panY = pStart.y + (e.clientY - dStart.y);
+    applyTransform();
+  });
+  window.addEventListener('mouseup', () => dragging = false);
+}
+
+function applyTransform() {
+  document.getElementById('stadium-svg-wrap').style.transform =
+    `translate(${panX}px,${panY}px) scale(${zoom})`;
+}
+function adjustZoom(d) {
+  const area = document.getElementById('canvas-area');
+  const cx = area.clientWidth/2, cy = area.clientHeight/2;
+  const nz = Math.max(0.25, Math.min(3.5, zoom + d));
+  panX = cx - (cx - panX) * (nz/zoom);
+  panY = cy - (cy - panY) * (nz/zoom);
+  zoom = nz; applyTransform();
+}
+function resetView() {
+  zoom = 0.65;
+  const area = document.getElementById('canvas-area');
+  panX = (area.clientWidth  - 1036*zoom)/2;
+  panY = (area.clientHeight - 823*zoom)/2;
+  applyTransform();
+}
+
+/* ══════════════════════════════════════════
+   SEAT CLICK HANDLING
+══════════════════════════════════════════ */
+function handleSeatClick(el, seatId) {
+  if (el.classList.contains('locked-other')) {
+    showToast(`Section ${seatId} is already reserved.`, 'error');
+    return;
+  }
+  if (el.classList.contains('selected')) {
+    deselectSeat(seatId, el);
+  } else {
+    if (S.seats.length >= S.qty) {
+      showToast(`You can only select ${S.qty} seat(s). Remove one first.`, 'warn');
+      return;
+    }
+    selectSeat(seatId, el);
+  }
+}
+
+function selectSeat(id, el) {
+  S.seats.push(id);
+  el.classList.add('selected');
+  if (S.seats.length === 1) {
+    S.sessionId = genId();
+    startLockTimer();
+  }
+  saveSession();
+  refreshSidebar();
+  if (S.seats.length === S.qty) {
+    document.getElementById('pay-btn').disabled = false;
+    showToast('Seats selected. Review and continue to payment.', 'success');
+  }
+}
+
+function deselectSeat(id, el) {
+  S.seats = S.seats.filter(s => s !== id);
+  el.classList.remove('selected');
+  saveSession();
+  refreshSidebar();
+  document.getElementById('pay-btn').disabled = true;
+  if (S.seats.length === 0) stopLockTimer();
+}
+
+function removeSeat(id) {
+  const el = document.getElementById('seat-' + id);
+  if (el) deselectSeat(id, el);
+}
+
+/* ══════════════════════════════════════════
+   SIDEBAR REFRESH
+══════════════════════════════════════════ */
+function refreshSidebar() {
+  const n = S.seats.length;
+  document.getElementById('sel-count').textContent = n;
+  document.getElementById('progress-fill').style.width =
+    S.qty > 0 ? `${(n/S.qty)*100}%` : '0%';
+
+  const tags = document.getElementById('sel-tags');
+  tags.innerHTML = n === 0
+    ? '<span class="no-seats-msg">No seats selected yet. Click a green section on the map.</span>'
+    : S.seats.map(s =>
+        `<span class="seat-tag">Sec ${s}
+           <span class="seat-tag-remove" onclick="removeSeat('${s}')">&#215;</span>
+         </span>`).join('');
+
+  const detSec = document.getElementById('ticket-details-section');
+  if (n > 0) {
+    detSec.style.display = '';
+    document.getElementById('detail-seats').textContent = S.seats.map(s=>`Sec ${s}`).join(', ');
+    document.getElementById('detail-total').textContent =
+      `${(n * PRICE).toLocaleString('en-IN')} INR`;
+  } else {
+    detSec.style.display = 'none';
+  }
+}
+
+/* ══════════════════════════════════════════
+   LOCK TIMER
+══════════════════════════════════════════ */
+function startLockTimer() {
+  S.lockExpiry = Date.now() + LOCK_SEC * 1000;
+  document.getElementById('lock-timer').classList.add('visible');
+  if (S.lockInterval) clearInterval(S.lockInterval);
+  S.lockInterval = setInterval(tickTimer, 1000);
+  tickTimer();
+}
+function stopLockTimer() {
+  if (S.lockInterval) clearInterval(S.lockInterval);
+  S.lockInterval = null; S.lockExpiry = null;
+  document.getElementById('lock-timer').classList.remove('visible');
+  clearSession();
+}
+function tickTimer() {
+  const rem = Math.max(0, S.lockExpiry - Date.now());
+  const m = Math.floor(rem/60000);
+  const s = Math.floor((rem%60000)/1000);
+  const el = document.getElementById('lock-timer-val');
+  el.textContent = `${m}:${s.toString().padStart(2,'0')}`;
+  el.classList.toggle('urgent', rem < 60000);
+  if (rem <= 0) { clearInterval(S.lockInterval); expireLocks(); }
+}
+function expireLocks() {
+  S.seats.forEach(id => {
+    const el = document.getElementById('seat-'+id);
+    if (el) el.classList.remove('selected');
+  });
+  S.seats = []; S.lockExpiry = null;
+  clearSession(); refreshSidebar();
+  document.getElementById('pay-btn').disabled = true;
+  document.getElementById('lock-timer').classList.remove('visible');
+  showToast('Your seat hold expired. Please reselect.', 'error');
+}
+
+/* ══════════════════════════════════════════
+   SESSION STORAGE
+══════════════════════════════════════════ */
+function saveSession() {
+  sessionStorage.setItem('fp_seats',   JSON.stringify(S.seats));
+  sessionStorage.setItem('fp_expiry',  String(S.lockExpiry));
+  sessionStorage.setItem('fp_qty',     String(S.qty));
+  sessionStorage.setItem('fp_session', S.sessionId || '');
+}
+function restoreSession() {
+  const seats  = sessionStorage.getItem('fp_seats');
+  const expiry = sessionStorage.getItem('fp_expiry');
+  const qty    = sessionStorage.getItem('fp_qty');
+  if (!seats || !expiry) return;
+  const rem = parseInt(expiry) - Date.now();
+  if (rem <= 0) { clearSession(); return; }
+  const parsed = JSON.parse(seats);
+  S.qty        = parseInt(qty) || S.qty;
+  S.lockExpiry = parseInt(expiry);
+  S.sessionId  = sessionStorage.getItem('fp_session') || genId();
+  parsed.forEach(id => {
+    const el = document.getElementById('seat-'+id);
+    if (el && !el.classList.contains('locked-other')) {
+      S.seats.push(id);
+      el.classList.add('selected');
+    }
+  });
+  if (S.seats.length > 0) {
+    document.getElementById('sel-needed').textContent = S.qty;
+    startLockTimer(); refreshSidebar();
+    if (S.seats.length >= S.qty)
+      document.getElementById('pay-btn').disabled = false;
+  }
+}
+function clearSession() {
+  ['fp_seats','fp_expiry','fp_qty','fp_session'].forEach(k => sessionStorage.removeItem(k));
+}
+
+/* ══════════════════════════════════════════
+   RECEIPT PRINTER ANIMATION
+══════════════════════════════════════════ */
+const printerSpinnerSVG = `<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" stroke-dasharray="42" stroke-linecap="round"/></svg>`;
+const printerCheckSVG   = `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm-1.2 14.4l-4-4 1.4-1.4 2.6 2.6 5.6-5.6 1.4 1.4-7 7z"/></svg>`;
+
+const printerLabels = {
+  processing: 'Processing your order',
+  printing:   'Printing your receipt',
+  complete:   'Order complete',
+};
+
+function setPrinterStage(stage) {
+  const wrap = document.getElementById('printer-wrap');
+  const icon = document.getElementById('printer-status-icon');
+  const text = document.getElementById('printer-status-text');
+  wrap.dataset.stage = stage;
+  icon.classList.toggle('spin', stage !== 'complete');
+  icon.innerHTML = stage === 'complete' ? printerCheckSVG : printerSpinnerSVG;
+  text.textContent = printerLabels[stage];
+}
+
+function playBookingAnimation(ticketId, seatsText, totalText) {
+  document.getElementById('printer-total').textContent     = totalText;
+  document.getElementById('success-ticket-id').textContent = ticketId;
+  document.getElementById('success-seats').textContent     = seatsText;
+
+  setPrinterStage('processing');
+  setTimeout(() => setPrinterStage('printing'), 900);
+  setTimeout(() => setPrinterStage('complete'), 900 + 1700);
+}
+
+/* ══════════════════════════════════════════
+   PAYMENT — fully wired to real backend
+══════════════════════════════════════════ */
+async function initiatePayment() {
+  if (S.paying) { showToast('Payment already in progress.', 'warn'); return; }
+
+  const payBtn = document.getElementById('pay-btn');
+  S.paying = true;
+  payBtn.disabled = true;
+  payBtn.textContent = 'Processing...';
+
+  try {
+    // STEP 1 — Hold seats in DB
+    showOverlay('Securing your seats...');
+    const holdRes = await fetch(`${API}/booking/seat/hold`, {
+      method:  'POST',
+      headers: authHeaders(),
+      body:    JSON.stringify({ seatNumbers: S.seats, matchId: MATCH_ID }),
+    });
+    const holdData = await holdRes.json();
+
+    if (!holdRes.ok) {
+      hideOverlay();
+      showToast(holdData.error || 'Could not hold seats. Try again.', 'error');
+      // Mark conflicting seat as reserved on map
+      if (holdData.conflict) {
+        const el = document.getElementById('seat-' + holdData.conflict);
+        if (el) el.classList.add('locked-other');
+        S.seats = S.seats.filter(s => s !== holdData.conflict);
+        refreshSidebar();
+      }
+      S.paying = false;
+      payBtn.disabled = false;
+      payBtn.textContent = 'Continue to Payment';
+      return;
+    }
+
+    // STEP 2 — Create Razorpay order on backend
+    showOverlay('Creating payment order...');
+    const orderRes = await fetch(`${API}/booking/payment/create`, {
+      method:  'POST',
+      headers: authHeaders(),
+      body:    JSON.stringify({ seatNumbers: S.seats, matchId: MATCH_ID }),
+    });
+    const orderData = await orderRes.json();
+
+    if (!orderRes.ok) {
+      hideOverlay();
+      showToast(orderData.error || 'Could not create order.', 'error');
+      S.paying = false;
+      payBtn.disabled = false;
+      payBtn.textContent = 'Continue to Payment';
+      return;
+    }
+
+    hideOverlay();
+
+    // STEP 3 — Open Razorpay checkout with REAL order_id
+    const options = {
+      key:         orderData.keyId,
+      amount:      orderData.amount,
+      currency:    orderData.currency,
+      name:        'FanPark',
+      description: `Argentina vs Portugal — Sec ${S.seats.join(', ')}`,
+      order_id:    orderData.orderId,       // ← real Razorpay order ID
+      theme:       { color: '#000000' },
+
+      handler: async (response) => {
+        // STEP 4 — Verify payment signature on backend
+        showOverlay('Verifying payment and confirming booking...');
+        try {
+          const verifyRes = await fetch(`${API}/booking/payment/verify`, {
+            method:  'POST',
+            headers: authHeaders(),
+            body: JSON.stringify({
+              razorpay_order_id:   response.razorpay_order_id,
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_signature:  response.razorpay_signature,
+              seatNumbers:         S.seats,
+              matchId:             MATCH_ID,
+            }),
+          });
+          const verifyData = await verifyRes.json();
+
+          if (!verifyRes.ok) {
+            hideOverlay();
+            showToast(verifyData.error || 'Payment verification failed.', 'error');
+            S.paying = false;
+            payBtn.disabled = false;
+            payBtn.textContent = 'Continue to Payment';
+            return;
+          }
+
+          // SUCCESS
+          hideOverlay();
+          stopLockTimer();
+          clearSession();
+          S.paying = false;
+
+          showStage('success');
+          playBookingAnimation(
+            verifyData.bookingRefs[0],
+            S.seats.map(s => `Sec ${s}`).join(', '),
+            `${(S.seats.length * PRICE).toLocaleString('en-IN')} INR`
+          );
+
+        } catch (err) {
+          hideOverlay();
+          showToast('Network error during verification. Contact support.', 'error');
+          S.paying = false;
+          payBtn.disabled = false;
+          payBtn.textContent = 'Continue to Payment';
+        }
+      },
+
+      modal: {
+        ondismiss: () => {
+          // Seats still held in DB for remaining timer duration
+          S.paying = false;
+          payBtn.disabled = false;
+          payBtn.textContent = 'Continue to Payment';
+          showToast('Payment cancelled. Seats held until timer expires.', 'warn');
+        }
+      }
+    };
+
+    const rzp = new Razorpay(options);
+    rzp.on('payment.failed', (resp) => {
+      console.error('Razorpay payment failed:', resp.error);
+      S.paying = false;
+      payBtn.disabled = false;
+      payBtn.textContent = 'Continue to Payment';
+      showToast('Payment failed: ' + (resp.error?.description || 'Try again.'), 'error');
+    });
+    rzp.open();
+
+  } catch (err) {
+    hideOverlay();
+    console.error('initiatePayment error:', err);
+    showToast('Something went wrong. Check your connection.', 'error');
+    S.paying = false;
+    payBtn.disabled = false;
+    payBtn.textContent = 'Continue to Payment';
+  }
+}
+
+/* ══════════════════════════════════════════
+   OVERLAY + TOAST
+══════════════════════════════════════════ */
+function showOverlay(msg) {
+  document.getElementById('overlay-msg').textContent = msg;
+  document.getElementById('overlay').classList.add('show');
+}
+function hideOverlay() {
+  document.getElementById('overlay').classList.remove('show');
+}
+function showToast(msg, type = '') {
+  const c = document.getElementById('toast-wrap');
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.textContent = msg;
+  c.appendChild(t);
+  setTimeout(() => t.remove(), 4000);
+}
+
+/* ══════════════════════════════════════════
+   HELPERS
+══════════════════════════════════════════ */
+function genId() {
+  return 'sess_' + Math.random().toString(36).substr(2,12) + '_' + Date.now();
+}
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+/* ══════════════════════════════════════════
+   DUPLICATE TAB DETECTION
+══════════════════════════════════════════ */
+(function() {
+  const key = 'fp_tab';
+  const me  = genId();
+  if (localStorage.getItem(key) && localStorage.getItem(key) !== me)
+    setTimeout(() => showToast('Another booking tab is open.', 'warn'), 500);
+  localStorage.setItem(key, me);
+  window.addEventListener('beforeunload', () => {
+    if (localStorage.getItem(key) === me) localStorage.removeItem(key);
+  });
+})();
+</script>
+</body>
+</html>

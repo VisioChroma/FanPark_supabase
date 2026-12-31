@@ -6,7 +6,6 @@
   <title>FanPark Login Page</title>
   <link rel="stylesheet" href="styles.css">
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
   <div class="container">
@@ -31,15 +30,17 @@
         <div id="toast" style="display:none; padding:12px 16px; border-radius:8px; margin-bottom:16px; font-size:14px;"></div>
 
         <div class="social-login">
-          <button onclick="loginWith('google')">
+
+          <button onclick="loginWithGoogle()">
             <img src="assets/google.png" alt="Google Logo">
             Continue with Google
           </button>
 
-          <button onclick="loginWith('apple')">
+          <button onclick="showToast('Apple login coming soon!', 'info')">
             <img src="assets/apple.png" alt="Apple Logo">
             Continue with Apple
           </button>
+
         </div>
 
         <div class="or-separator"><span>Or</span></div>
@@ -55,23 +56,23 @@
           </button>
         </div>
 
-        <!-- Email/Password form (hidden by default) -->
+        <!-- Email/Password form -->
         <div id="email-form" style="display:none; margin-top:16px;">
           <input type="email" id="email" placeholder="Email address"
             style="width:100%; padding:10px 14px; margin-bottom:10px; border:1px solid #ccc; border-radius:8px; font-family:Poppins; font-size:14px; box-sizing:border-box;">
           <input type="password" id="password" placeholder="Password"
             style="width:100%; padding:10px 14px; margin-bottom:10px; border:1px solid #ccc; border-radius:8px; font-family:Poppins; font-size:14px; box-sizing:border-box;">
           <div style="display:flex; gap:8px;">
-            <button onclick="signUpWithEmail()" style="flex:1;">Sign Up</button>
-            <button onclick="signInWithEmail()" style="flex:1;">Sign In</button>
+            <button onclick="showToast('Email sign-up coming soon!', 'info')" style="flex:1;">Sign Up</button>
+            <button onclick="showToast('Email sign-in coming soon!', 'info')" style="flex:1;">Sign In</button>
           </div>
         </div>
 
-        <!-- SSO form (hidden by default) -->
+        <!-- SSO form -->
         <div id="sso-form" style="display:none; margin-top:16px;">
           <input type="text" id="sso-domain" placeholder="your-company.com"
             style="width:100%; padding:10px 14px; margin-bottom:10px; border:1px solid #ccc; border-radius:8px; font-family:Poppins; font-size:14px; box-sizing:border-box;">
-          <button onclick="submitSSO()" style="width:100%;">Continue with SSO</button>
+          <button onclick="showToast('SSO coming soon!', 'info')" style="width:100%;">Continue with SSO</button>
         </div>
 
         <p class="footer-text">
@@ -84,7 +85,58 @@
 
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    // ── SUPABASE CONFIG ─────────────────────────────────────
+    const SUPABASE_URL      = 'https://wwpzrsfcaikpyvxymnvk.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Ind3cHpyc2ZjYWlrcHl2eHltbnZrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTAwNjUwOTMsImV4cCI6MjEwNTY0MTA5M30.FXIhIjMwxSQ8bAZCBndDNrtMUoYJAr0eUijPsJd1E8I';
 
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    // ────────────────────────────────────────────────────────
+
+    async function loginWithGoogle() {
+      const { error } = await supabaseClient.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: window.location.origin + '/home.html'
+        }
+      });
+
+      if (error) {
+        showToast('Google login failed: ' + error.message, 'error');
+      }
+    }
+
+    function showEmailForm() {
+      const form = document.getElementById('email-form');
+      const sso  = document.getElementById('sso-form');
+      sso.style.display  = 'none';
+      form.style.display = form.style.display === 'none' ? 'block' : 'none';
+    }
+
+    function loginWithSSO() {
+      const form  = document.getElementById('sso-form');
+      const email = document.getElementById('email-form');
+      email.style.display = 'none';
+      form.style.display  = form.style.display === 'none' ? 'block' : 'none';
+    }
+
+    function showToast(message, type = 'info') {
+      const toast = document.getElementById('toast');
+      const colours = {
+        info:  { bg: '#eff6ff', border: '#bfdbfe', text: '#1d4ed8' },
+        error: { bg: '#fef2f2', border: '#fecaca', text: '#dc2626' },
+      };
+      const c = colours[type] || colours.info;
+      toast.style.cssText = `
+        display:block; padding:12px 16px; border-radius:8px;
+        margin-bottom:16px; font-size:14px;
+        background:${c.bg}; border:1px solid ${c.border}; color:${c.text};
+      `;
+      toast.textContent = message;
+      setTimeout(() => { toast.style.display = 'none'; }, 4000);
+    }
+  </script>
 
 </body>
 </html>

@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>FanPark – Get Tickets</title>
+  <style>
+    @font-face {
+      font-family: 'Gotham';
+      src: url('assets/fonts/Gotham Ultra.otf') format('opentype');
+      font-weight: 900;
+    }
+    @font-face {
+      font-family: 'Poppins';
+      src: url('assets/fonts/Poppins-SemiBold.ttf') format('truetype');
+      font-weight: 600;
+    }
+    @font-face {
+      font-family: 'Poppins';
+      src: url('assets/fonts/Poppins-Medium.ttf') format('truetype');
+      font-weight: 500;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      min-height: 100vh;
+      background: #ffffff;
+      font-family: 'Poppins', sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* ── Transition Video Overlay ── */
+    #video-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: #000;
+      transition: opacity 0.8s ease;
+    }
+    #video-overlay.fade-out {
+      opacity: 0;
+      pointer-events: none;
+    }
+    #trans-video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    /* ── Page Content ── */
+    #page-content {
+      opacity: 0;
+      transition: opacity 0.6s ease 0.3s;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      background: #fff;
+    }
+    #page-content.visible { opacity: 1; }
+
+    /* ── Navbar: single pill with both icons ── */
+    .navbar {
+      position: absolute;
+      top: 22px;
+      left: 24px;
+      z-index: 100;
+    }
+    .nav-pill {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      background: #111;
+      border-radius: 50px;
+      padding: 8px 14px;
+    }
+    .nav-pill a {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+    }
+    .nav-pill a img {
+      width: 20px;
+      height: 20px;
+      object-fit: contain;
+    }
+
+    /* ── FIFA Logo ── */
+    .fifa-logo {
+      position: absolute;
+      top: 12px;
+      right: 28px;
+      z-index: 100;
+    }
+    .fifa-logo img {
+      height: 130px;
+      width: auto;
+      object-fit: contain;
+    }
+
+    /* ── Hero ── */
+    .hero {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding-top: 20px;
+      position: relative;
+    }
+
+    .brand-title {
+      font-family: 'Gotham', sans-serif;
+      font-weight: 900;
+      font-size: clamp(80px, 13vw, 160px);
+      color: #000;
+      line-height: 1;
+      letter-spacing: -3px;
+      text-align: center;
+      margin-top: 30px;
+      user-select: none;
+    }
+
+    /* ── Match Info ── */
+    .match-info {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-top: 30px;
+      gap: 6px;
+    }
+    .flags {
+      display: flex;
+      align-items: center;
+    }
+    .flags img {
+      width: 46px;
+      height: 32px;
+      object-fit: cover;
+      border-radius: 5px;
+      box-shadow: 0 1px 5px rgba(0,0,0,0.2);
+    }
+    .flags img:last-child { margin-left: -12px; }
+
+    .match-title {
+      font-family: 'Poppins', sans-serif;
+      font-weight: 600;
+      font-size: clamp(20px, 2.8vw, 32px);
+      color: #111;
+      letter-spacing: 0.5px;
+      margin-top: 8px;
+    }
+    .match-venue {
+      font-family: 'Poppins', sans-serif;
+      font-weight: 500;
+      font-size: clamp(13px, 1.4vw, 18px);
+      color: #999;
+    }
+
+    /* ── Get Tickets Button ── */
+    .btn-tickets {
+      margin-top: 24px;
+      background: #111;
+      color: #fff;
+      font-family: 'Poppins', sans-serif;
+      font-weight: 600;
+      font-size: 16px;
+      padding: 15px 48px;
+      border: none;
+      border-radius: 50px;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
+      transition: background 0.2s;
+    }
+    .btn-tickets:hover { background: #333; }
+
+    /* ── Bottom: yellow bg + cards straddling the line ── */
+    .bottom-section {
+      position: relative;
+      width: 100%;
+      margin-top: 44px;
+      height: 320px;
+      flex-shrink: 0;
+    }
+
+    /* Yellow SVG fills bottom ~55% of the section */
+    .yellow-bg {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 68%;
+      z-index: 0;
+      pointer-events: none;
+    }
+    .yellow-bg img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top center;
+    }
+
+    /* Cards positioned to straddle white/yellow boundary */
+    .cards-wrapper {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 2;
+      padding: 0 24px;
+    }
+
+    .cards-scroll {
+      display: flex;
+      gap: 100px;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: 8px;
+      scrollbar-width: none;
+      cursor: grab;
+    }
+    .cards-scroll::-webkit-scrollbar { display: none; }
+    .cards-scroll.grabbing { cursor: grabbing; }
+
+    /* ── Player Card with tilt support ── */
+    .player-card {
+      flex: 0 0 auto;
+      width: 149px;
+      height: 204px;
+      scroll-snap-align: start;
+      border-radius: 16px;
+      overflow: hidden;
+      flex-shrink: 0;
+      transform-style: preserve-3d;
+      will-change: transform;
+    }
+    .player-card img {
+      width: 149px;
+      height: 204px;
+      object-fit: cover;
+      display: block;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Transition Video -->
+  <div id="video-overlay">
+    <video id="trans-video" autoplay muted playsinline>
+      <source src="assets/getTickets/trans.mp4" type="video/mp4" />
+    </video>
+  </div>
+
+  <!-- Main Page -->
+  <div id="page-content">
+
+    <!-- Single pill navbar with both icons -->
+    <nav class="navbar">
+      <div class="nav-pill">
+        <a href="home.html" title="Home">
+          <img src="assets/getTickets/homee.png" alt="Home" />
+        </a>
+        <div class="nav-divider"></div>
+        <a href="profile.html" title="Profile">
+          <img src="assets/getTickets/userr.png" alt="Profile" />
+        </a>
+      </div>
+    </nav>
+
+    <!-- FIFA Logo -->
+    <div class="fifa-logo">
+      <img src="assets/profile/wclogo.png" alt="FIFA World Cup 2026" />
+    </div>
+
+    <section class="hero">
+
+      <h1 class="brand-title">FanPark</h1>
+
+      <div class="match-info">
+        <div class="flags">
+          <img src="assets/getTickets/argentena.png" alt="Argentina" />
+          <img src="assets/getTickets/portugal.png" alt="Portugal" />
+        </div>
+        <p class="match-title">Argentina &nbsp;vs&nbsp; Portugal</p>
+        <p class="match-venue">La Bombonera</p>
+        <a href="book.html" class="btn-tickets">Get Tickets</a>
+      </div>
+
+      <!-- Yellow background + player cards -->
+      <div class="bottom-section">
+
+        <div class="yellow-bg">
+          <img src="assets/getTickets/yellowf.svg" alt="" />
+        </div>
+
+        <div class="cards-wrapper">
+          <div class="cards-scroll" id="cardsScroll">
+            <div class="player-card"><img src="assets/getTickets/one.webp" alt="Messi" /></div>
+            <div class="player-card"><img src="assets/getTickets/two.webp" alt="Ronaldo" /></div>
+            <div class="player-card"><img src="assets/getTickets/three.webp" alt="Rashford" /></div>
+            <div class="player-card"><img src="assets/getTickets/four.webp" alt="Vanderson" /></div>
+            <div class="player-card"><img src="assets/getTickets/five.webp" alt="Doku" /></div>
+            <div class="player-card"><img src="assets/getTickets/six.webp" alt="Modrić" /></div>
+          </div>
+        </div>
+
+      </div>
+
+    </section>
+  </div>
+
+  <script>
+    /* ── Video transition ── */
+    const video   = document.getElementById('trans-video');
+    const overlay = document.getElementById('video-overlay');
+    const content = document.getElementById('page-content');
+
+    function revealPage() {
+      overlay.classList.add('fade-out');
+      content.classList.add('visible');
+      setTimeout(() => { overlay.style.display = 'none'; }, 900);
+    }
+    video.addEventListener('ended', revealPage);
+    video.addEventListener('error', () => setTimeout(revealPage, 800));
+    setTimeout(() => { if (!content.classList.contains('visible')) revealPage(); }, 8000);
+
+    /* ── Drag-to-scroll carousel ── */
+    const scroll = document.getElementById('cardsScroll');
+    let isDown = false, startX, scrollLeft;
+    scroll.addEventListener('mousedown', e => {
+      isDown = true; scroll.classList.add('grabbing');
+      startX = e.pageX - scroll.offsetLeft;
+      scrollLeft = scroll.scrollLeft;
+    });
+    scroll.addEventListener('mouseleave', () => { isDown = false; scroll.classList.remove('grabbing'); });
+    scroll.addEventListener('mouseup',    () => { isDown = false; scroll.classList.remove('grabbing'); });
+    scroll.addEventListener('mousemove',  e => {
+      if (!isDown) return; e.preventDefault();
+      scroll.scrollLeft = scrollLeft - (e.pageX - scroll.offsetLeft - startX) * 1.2;
+    });
+
+    /* ── Per-card 3D tilt effect ── */
+    document.querySelectorAll('.player-card').forEach(card => {
+
+      card.addEventListener('mouseenter', () => {
+        /* snap instantly on entry — no lag */
+        card.style.transition = 'none';
+      });
+
+      card.addEventListener('mousemove', e => {
+        /* skip tilt while dragging the carousel */
+        if (isDown) return;
+
+        const rect  = card.getBoundingClientRect();
+        const x     = e.clientX - rect.left;
+        const y     = e.clientY - rect.top;
+        const cx    = rect.width  / 2;
+        const cy    = rect.height / 2;
+
+        /* max ±18° tilt, scale up slightly */
+        const rotateY =  ((x - cx) / cx) * 18;
+        const rotateX = -((y - cy) / cy) * 18;
+
+        card.style.transform  = `perspective(600px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale(1.06)`;
+        card.style.boxShadow  = `${-rotateY * 0.8}px ${rotateX * 0.8}px 22px rgba(0,0,0,0.28)`;
+        card.style.zIndex     = '10';
+      });
+
+      card.addEventListener('mouseleave', () => {
+        /* smooth spring back */
+        card.style.transition = 'transform 0.45s ease, box-shadow 0.45s ease';
+        card.style.transform  = 'perspective(600px) rotateX(0deg) rotateY(0deg) scale(1)';
+        card.style.boxShadow  = 'none';
+        card.style.zIndex     = '';
+      });
+    });
+  </script>
+</body>
+</html>
